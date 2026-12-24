@@ -1,0 +1,502 @@
+{
+  "acropolis": {
+    "src": "/photos/acropolis.jpg",
+    "alt": "La luz del sol ilumina las ruinas de la Acrópolis de Atenas."
+  },
+  "alcazar": {
+    "src": "/photos/alcazar.jpg",
+    "alt": "Fachada del palacio de Pedro I en el Real Alcázar de Sevilla."
+  },
+  "allianz": {
+    "src": "/photos/allianz.jpg",
+    "alt": "Estadio Allianz Arena de Múnich con la fachada iluminada al atardecer."
+  },
+  "amsterdam-canales": {
+    "src": "/photos/amsterdam-canales.jpg",
+    "alt": "Puentes y fachadas iluminados en el cruce de los canales Reguliersgracht y Keizersgracht de Ámsterdam."
+  },
+  "artes-ciencias": {
+    "src": "/photos/artes-ciencias.jpg",
+    "alt": "El Museo de las Ciencias de Valencia iluminado y reflejado en el agua al atardecer."
+  },
+  "ateneum": {
+    "src": "/photos/ateneum.jpg",
+    "alt": "Entrada al Museo de Arte Ateneum de Helsinki."
+  },
+  "atomium": {
+    "src": "/photos/atomium.jpg",
+    "alt": "Esferas metálicas del Atomium de Bruselas vistas desde el jardín."
+  },
+  "banje": {
+    "src": "/photos/banje.jpg",
+    "alt": "Playa de Banje y puerto de Dubrovnik vistos desde el aire."
+  },
+  "barceloneta": {
+    "src": "/photos/barceloneta.jpg",
+    "alt": "Bañistas en la orilla de la playa de la Barceloneta."
+  },
+  "big-ben": {
+    "src": "/photos/big-ben.jpg",
+    "alt": "La torre de Big Ben y el palacio de Westminster desde el puente, en Londres."
+  },
+  "bolhao": {
+    "src": "/photos/bolhao.jpg",
+    "alt": "Puestos de frutas y verduras en el mercado de Bolhão de Oporto."
+  },
+  "boqueria": {
+    "src": "/photos/boqueria.jpg",
+    "alt": "Mosaicos de la entrada del mercado de la Boquería de Barcelona."
+  },
+  "british-museum": {
+    "src": "/photos/british-museum.jpg",
+    "alt": "Columnata del Museo Británico de Londres."
+  },
+  "buw": {
+    "src": "/photos/buw.jpg",
+    "alt": "Pérgolas y jardín de la azotea de la Biblioteca Universitaria de Varsovia."
+  },
+  "calton": {
+    "src": "/photos/calton.jpg",
+    "alt": "Monumentos de Calton Hill, con el estuario al fondo, en Edimburgo."
+  },
+  "camp-nou": {
+    "src": "/photos/camp-nou.jpg",
+    "alt": "Acceso al recorrido histórico del museo del FC Barcelona."
+  },
+  "campo-del-moro": {
+    "src": "/photos/campo-del-moro.jpg",
+    "alt": "Sendero arbolado y praderas del Campo del Moro, con el Palacio Real de Madrid al fondo."
+  },
+  "casas-cubo": {
+    "src": "/photos/casas-cubo.jpg",
+    "alt": "Cubos de color amarillo inclinados sobre las calles de Rotterdam."
+  },
+  "castillo-edimburgo": {
+    "src": "/photos/castillo-edimburgo.jpg",
+    "alt": "Vista aérea del castillo de Edimburgo sobre la roca volcánica."
+  },
+  "castillo-praga": {
+    "src": "/photos/castillo-praga.jpg",
+    "alt": "Recinto del castillo de Praga detrás del puente de Carlos."
+  },
+  "catedral-helsinki": {
+    "src": "/photos/catedral-helsinki.jpg",
+    "alt": "Cúpulas verdes sobre la fachada blanca de la catedral de Helsinki."
+  },
+  "coliseo": {
+    "src": "/photos/coliseo.jpg",
+    "alt": "Arcos del Coliseo de Roma iluminados al anochecer."
+  },
+  "collegium": {
+    "src": "/photos/collegium.jpg",
+    "alt": "Fachada de ladrillo del Collegium Maius de Cracovia."
+  },
+  "confluences": {
+    "src": "/photos/confluences.jpg",
+    "alt": "Edificio de vidrio y metal del Museo de las Confluencias en Lyon."
+  },
+  "copernico": {
+    "src": "/photos/copernico.jpg",
+    "alt": "Techo verde del Centro de Ciencias Copérnico, a orillas del Vístula en Varsovia."
+  },
+  "cours-saleya": {
+    "src": "/photos/cours-saleya.jpg",
+    "alt": "Puestos de fruta bajo toldos a rayas en el mercado de Cours Saleya de Niza."
+  },
+  "croix-rouge": {
+    "src": "/photos/croix-rouge.jpg",
+    "alt": "Edificio de la Cruz Roja junto al museo internacional en Ginebra."
+  },
+  "da-vinci": {
+    "src": "/photos/da-vinci.jpg",
+    "alt": "Claustro del Museo de Ciencia y Tecnología Leonardo da Vinci de Milán."
+  },
+  "deichman": {
+    "src": "/photos/deichman.jpg",
+    "alt": "Rincón de lectura junto a los ventanales de la biblioteca Deichman Bjørvika en Oslo."
+  },
+  "deutsches-museum": {
+    "src": "/photos/deutsches-museum.jpg",
+    "alt": "Edificio del Museo Alemán de Múnich junto al río Isar."
+  },
+  "diamante-negro": {
+    "src": "/photos/diamante-negro.jpg",
+    "alt": "Fachada oscura del Diamante Negro de Copenhague frente al canal."
+  },
+  "djurgarden": {
+    "src": "/photos/djurgarden.jpg",
+    "alt": "Flores en la ventana de un invernadero en los jardines de Rosendal, Estocolmo."
+  },
+  "dolac": {
+    "src": "/photos/dolac.jpg",
+    "alt": "Sombrillas rojas en los puestos de fruta del mercado de Dolac en Zagreb."
+  },
+  "duomo-florencia": {
+    "src": "/photos/duomo-florencia.jpg",
+    "alt": "La cúpula de Brunelleschi y el campanario entre los tejados de Florencia."
+  },
+  "duomo-milan": {
+    "src": "/photos/duomo-milan.jpg",
+    "alt": "Pináculos de la catedral de Milán vistos desde la plaza del Duomo."
+  },
+  "east-side": {
+    "src": "/photos/east-side.jpg",
+    "alt": "Ciclista junto a la hilera de murales de la East Side Gallery de Berlín."
+  },
+  "eiffel": {
+    "src": "/photos/eiffel.jpg",
+    "alt": "La torre Eiffel vista desde el Sena, con barcos amarrados en la orilla de París."
+  },
+  "eth": {
+    "src": "/photos/eth.jpg",
+    "alt": "Torres y tejados del centro de Zúrich vistos desde la terraza del Politécnico."
+  },
+  "fourviere": {
+    "src": "/photos/fourviere.jpg",
+    "alt": "Torres de la basílica de Notre-Dame de Fourvière sobre las colinas de Lyon."
+  },
+  "fram": {
+    "src": "/photos/fram.jpg",
+    "alt": "Cubiertas triangulares del Museo Fram de Oslo."
+  },
+  "grand-place": {
+    "src": "/photos/grand-place.jpg",
+    "alt": "Vista panorámica de la Grand-Place de Bruselas con la torre del Ayuntamiento."
+  },
+  "groeninge": {
+    "src": "/photos/groeninge.jpg",
+    "alt": "Entrada al Museo Groeninge de Brujas."
+  },
+  "grossmunster": {
+    "src": "/photos/grossmunster.jpg",
+    "alt": "Vista del río Limago y torres gemelas de la iglesia Grossmünster en la orilla derecha de la imagen."
+  },
+  "hallgrimskirkja": {
+    "src": "/photos/hallgrimskirkja.jpg",
+    "alt": "Vista aérea de la torre de la iglesia Hallgrímskirkja en Reikiavik."
+  },
+  "harpa": {
+    "src": "/photos/harpa.jpg",
+    "alt": "Reflejos verde azulados en la fachada de cristal del auditorio Harpa en Reikiavik."
+  },
+  "hero": {
+    "src": "/photos/hero.jpg",
+    "alt": "Casas de colores descienden hasta el mar Tirreno en Positano, en la costa amalfitana."
+  },
+  "historia-ciencia": {
+    "src": "/photos/historia-ciencia.jpg",
+    "alt": "Modelo planetario del Museo de Historia de las Ciencias de Ginebra."
+  },
+  "jardin-nacional": {
+    "src": "/photos/jardin-nacional.jpg",
+    "alt": "Vista aérea del jardín Nacional de Atenas entre las calles de la ciudad."
+  },
+  "jet-eau": {
+    "src": "/photos/jet-eau.jpg",
+    "alt": "Chorro de agua a gran altura sobre el lago de Ginebra."
+  },
+  "kapitelplatz": {
+    "src": "/photos/kapitelplatz.jpg",
+    "alt": "Esfera dorada en la plaza del Cabildo de Salzburgo, con la fortaleza al fondo."
+  },
+  "kilmainham": {
+    "src": "/photos/kilmainham.jpg",
+    "alt": "Pasarelas entre las celdas de la antigua cárcel de Kilmainham en Dublín."
+  },
+  "kunsthaus": {
+    "src": "/photos/kunsthaus.jpg",
+    "alt": "Entrada del edificio histórico de la Kunsthaus de Zúrich."
+  },
+  "lello": {
+    "src": "/photos/lello.jpg",
+    "alt": "Fachada neogótica de la librería Lello de Oporto."
+  },
+  "letna": {
+    "src": "/photos/letna.jpg",
+    "alt": "Senderos y árboles en el parque de Letná en Praga."
+  },
+  "louvre": {
+    "src": "/photos/louvre.jpg",
+    "alt": "Patio y fachadas iluminadas del Museo del Louvre en París."
+  },
+  "mann": {
+    "src": "/photos/mann.jpg",
+    "alt": "Fachada del Museo Arqueológico Nacional de Nápoles."
+  },
+  "marienplatz": {
+    "src": "/photos/marienplatz.jpg",
+    "alt": "Vista de la plaza Marienplatz de Múnich y el edificio del Ayuntamiento Nuevo."
+  },
+  "maritiem": {
+    "src": "/photos/maritiem.jpg",
+    "alt": "Pequeños veleros en los muelles del Museo Marítimo de Rotterdam."
+  },
+  "maritimo-reikiavik": {
+    "src": "/photos/maritimo-reikiavik.jpg",
+    "alt": "Entrada al Museo Marítimo de Reikiavik junto al muelle."
+  },
+  "markt": {
+    "src": "/photos/markt.jpg",
+    "alt": "Casas de colores y monumento central en la plaza del Mercado de Brujas."
+  },
+  "markthal": {
+    "src": "/photos/markthal.jpg",
+    "alt": "Arco y ventanal del mercado Markthal de Rotterdam."
+  },
+  "matisse": {
+    "src": "/photos/matisse.jpg",
+    "alt": "Villa de color rojo que alberga el Museo Matisse en Niza."
+  },
+  "mercado-budapest": {
+    "src": "/photos/mercado-budapest.jpg",
+    "alt": "Estructura de hierro de la cubierta del Gran Mercado Central de Budapest."
+  },
+  "mercado-central": {
+    "src": "/photos/mercado-central.jpg",
+    "alt": "Vidrieras del Mercado Central de Valencia."
+  },
+  "minnewater": {
+    "src": "/photos/minnewater.jpg",
+    "alt": "Cisnes a la orilla del agua en la zona de Minnewater, Brujas."
+  },
+  "mirabell": {
+    "src": "/photos/mirabell.jpg",
+    "alt": "Flores rojas y amarillas en los jardines de Mirabell de Salzburgo, con la fortaleza al fondo."
+  },
+  "monastiraki": {
+    "src": "/photos/monastiraki.jpg",
+    "alt": "Plaza peatonal de Monastiraki en Atenas con la Acrópolis al fondo."
+  },
+  "mozart": {
+    "src": "/photos/mozart.jpg",
+    "alt": "Casa amarilla en la que nació Mozart, en la calle Getreidegasse de Salzburgo."
+  },
+  "murallas": {
+    "src": "/photos/murallas.jpg",
+    "alt": "Murallas de Dubrovnik sobre los acantilados del Adriático."
+  },
+  "museo-ciencias": {
+    "src": "/photos/museo-ciencias.jpg",
+    "alt": "Estructura blanca del Museo de las Ciencias de Valencia a orillas del estanque."
+  },
+  "naschmarkt": {
+    "src": "/photos/naschmarkt.jpg",
+    "alt": "Mercado de verduras al aire libre ante las fachadas del Naschmarkt vienés."
+  },
+  "nyhavn": {
+    "src": "/photos/nyhavn.jpg",
+    "alt": "Veleros amarrados frente a las casas de colores de Nyhavn en Copenhague."
+  },
+  "oceanario": {
+    "src": "/photos/oceanario.jpg",
+    "alt": "Pabellón del Oceanario de Lisboa sobre el agua."
+  },
+  "old-college": {
+    "src": "/photos/old-college.jpg",
+    "alt": "Patio del Old College de la Universidad de Edimburgo."
+  },
+  "oodi": {
+    "src": "/photos/oodi.jpg",
+    "alt": "Fachada ondulada de madera de la biblioteca Oodi en Helsinki."
+  },
+  "opera-oslo": {
+    "src": "/photos/opera-oslo.jpg",
+    "alt": "Tejado inclinado y ventanales iluminados de la Ópera de Oslo."
+  },
+  "palacio-ducal": {
+    "src": "/photos/palacio-ducal.jpg",
+    "alt": "Palacio Ducal de Venecia y campanario de San Marcos vistos desde el agua."
+  },
+  "palmengarten": {
+    "src": "/photos/palmengarten.jpg",
+    "alt": "Palmeras junto a los invernaderos del jardín botánico de Frankfurt."
+  },
+  "parlamento": {
+    "src": "/photos/parlamento.jpg",
+    "alt": "Parlamento húngaro a orillas del Danubio en Budapest."
+  },
+  "piazza-navona": {
+    "src": "/photos/piazza-navona.jpg",
+    "alt": "Obelisco y fuente iluminados al caer la noche en la plaza Navona, Roma."
+  },
+  "piazzale-michelangelo": {
+    "src": "/photos/piazzale-michelangelo.jpg",
+    "alt": "El Arno, la cúpula del Duomo y los tejados de Florencia desde la plaza de Miguel Ángel."
+  },
+  "pignasecca": {
+    "src": "/photos/pignasecca.jpg",
+    "alt": "Puestos de verduras y terrazas con ropa tendida en la Pignasecca de Nápoles."
+  },
+  "planty": {
+    "src": "/photos/planty.jpg",
+    "alt": "Paseo arbolado del parque Planty de Cracovia en otoño."
+  },
+  "plaza-castillo": {
+    "src": "/photos/plaza-castillo.jpg",
+    "alt": "Castillo Real y plaza del Castillo de Varsovia bajo las nubes."
+  },
+  "plaza-espana": {
+    "src": "/photos/plaza-espana.jpg",
+    "alt": "Canal y fuentes de la plaza de España de Sevilla bajo la luz dorada de la tarde."
+  },
+  "plaza-mayor": {
+    "src": "/photos/plaza-mayor.jpg",
+    "alt": "Casa de la Panadería y estatua ecuestre de Felipe III, en la Plaza Mayor de Madrid."
+  },
+  "plebiscito": {
+    "src": "/photos/plebiscito.jpg",
+    "alt": "Columnata y cúpula de San Francisco de Paula junto a la plaza del Plebiscito en Nápoles."
+  },
+  "prado": {
+    "src": "/photos/prado.jpg",
+    "alt": "Fachada del Museo del Prado en Madrid, con la estatua de Velázquez frente al pórtico."
+  },
+  "promenade": {
+    "src": "/photos/promenade.jpg",
+    "alt": "La playa de Niza y su paseo marítimo vistos desde lo alto."
+  },
+  "puente-carlos": {
+    "src": "/photos/puente-carlos.jpg",
+    "alt": "Puente de Carlos y torre medieval vistos desde la orilla del Moldava en Praga."
+  },
+  "puente-luis": {
+    "src": "/photos/puente-luis.jpg",
+    "alt": "Arco de hierro del puente de Luis I sobre el Duero, en Oporto."
+  },
+  "puerta-brandeburgo": {
+    "src": "/photos/puerta-brandeburgo.jpg",
+    "alt": "Columnas de la puerta de Brandeburgo de Berlín iluminadas al anochecer."
+  },
+  "relaciones": {
+    "src": "/photos/relaciones.jpg",
+    "alt": "Calle de Zagreb donde se encuentra el Museo de las Relaciones Rotas."
+  },
+  "retiro": {
+    "src": "/photos/retiro.jpg",
+    "alt": "Barcas frente al monumento a Alfonso XII en el estanque grande del Retiro de Madrid."
+  },
+  "rijksmuseum": {
+    "src": "/photos/rijksmuseum.jpg",
+    "alt": "Fachada del Rijksmuseum de Ámsterdam desde la explanada verde de Museumplein."
+  },
+  "romerberg": {
+    "src": "/photos/romerberg.jpg",
+    "alt": "Casas con frontones escalonados en la plaza Römerberg de Frankfurt."
+  },
+  "rynek": {
+    "src": "/photos/rynek.jpg",
+    "alt": "Plaza del Mercado de Cracovia y arcadas de la Lonja de los Paños."
+  },
+  "sabatini": {
+    "src": "/photos/sabatini.jpg",
+    "alt": "Estanque y setos de los jardines de Sabatini frente al Palacio Real de Madrid."
+  },
+  "sablon": {
+    "src": "/photos/sablon.jpg",
+    "alt": "Tiendas en la plaza del Gran Sablón de Bruselas."
+  },
+  "sagrada-familia": {
+    "src": "/photos/sagrada-familia.jpg",
+    "alt": "Torres de la Sagrada Familia sobre el estanque y los árboles de la plaza de Gaudí, en Barcelona."
+  },
+  "san-marcos": {
+    "src": "/photos/san-marcos.jpg",
+    "alt": "Basílica, campanario y arcadas en la plaza de San Marcos de Venecia al anochecer."
+  },
+  "san-marcos-zagreb": {
+    "src": "/photos/san-marcos-zagreb.jpg",
+    "alt": "Escudos de colores en el tejado de la iglesia de San Marcos de Zagreb."
+  },
+  "san-siro": {
+    "src": "/photos/san-siro.jpg",
+    "alt": "Rampas y vigas rojas del estadio de San Siro en Milán."
+  },
+  "santa-luzia": {
+    "src": "/photos/santa-luzia.jpg",
+    "alt": "El Tajo y los tejados de Alfama vistos al amanecer desde la pérgola de Santa Lucía."
+  },
+  "schonbrunn": {
+    "src": "/photos/schonbrunn.jpg",
+    "alt": "Jardines geométricos y fachada del palacio de Schönbrunn con Viena al fondo."
+  },
+  "science-museum": {
+    "src": "/photos/science-museum.jpg",
+    "alt": "Fachada del Museo de Ciencias en Exhibition Road, Londres."
+  },
+  "sorbona": {
+    "src": "/photos/sorbona.jpg",
+    "alt": "La cúpula de la capilla de la Sorbona entre los árboles de la plaza parisina."
+  },
+  "stadel": {
+    "src": "/photos/stadel.jpg",
+    "alt": "Fachada de piedra y jardines del Museo Städel de Frankfurt."
+  },
+  "stephens-green": {
+    "src": "/photos/stephens-green.jpg",
+    "alt": "Vista aérea de los senderos del parque de San Esteban en Dublín."
+  },
+  "stortorget": {
+    "src": "/photos/stortorget.jpg",
+    "alt": "Bancos y fachadas de colores de la plaza Stortorget en Estocolmo."
+  },
+  "stradun": {
+    "src": "/photos/stradun.jpg",
+    "alt": "La calle Stradun divide los tejados de teja roja del casco antiguo de Dubrovnik."
+  },
+  "szechenyi": {
+    "src": "/photos/szechenyi.jpg",
+    "alt": "Fachada y cúpulas del balneario Széchenyi de Budapest."
+  },
+  "technikmuseum": {
+    "src": "/photos/technikmuseum.jpg",
+    "alt": "Avión sobre la fachada del Museo Alemán de Tecnología de Berlín."
+  },
+  "tete-or": {
+    "src": "/photos/tete-or.jpg",
+    "alt": "Monumento y lago entre árboles del parque de la Cabeza de Oro de Lyon."
+  },
+  "tivoli": {
+    "src": "/photos/tivoli.jpg",
+    "alt": "Entrada principal a los jardines de Tivoli de Copenhague."
+  },
+  "torre-belem": {
+    "src": "/photos/torre-belem.jpg",
+    "alt": "Torre de Belém en la desembocadura del Tajo, en Lisboa."
+  },
+  "triana": {
+    "src": "/photos/triana.jpg",
+    "alt": "Puesto de frutas del mercado de Triana en Sevilla."
+  },
+  "trinity": {
+    "src": "/photos/trinity.jpg",
+    "alt": "Pórtico principal del Trinity College de Dublín."
+  },
+  "uffizi": {
+    "src": "/photos/uffizi.jpg",
+    "alt": "Patio con arcadas de la Galería de los Uffizi en Florencia."
+  },
+  "uni-viena": {
+    "src": "/photos/uni-viena.jpg",
+    "alt": "Fachada principal de la Universidad de Viena."
+  },
+  "vasa": {
+    "src": "/photos/vasa.jpg",
+    "alt": "Mástiles del Museo Vasa de Estocolmo visibles desde el agua."
+  },
+  "venecia-canal": {
+    "src": "/photos/venecia-canal.jpg",
+    "alt": "El puente de Rialto entre palacios que bordean el Gran Canal de Venecia."
+  },
+  "villa-borghese": {
+    "src": "/photos/villa-borghese.jpg",
+    "alt": "Pórticos de la entrada al parque de Villa Borghese de Roma."
+  },
+  "vondelpark": {
+    "src": "/photos/vondelpark.jpg",
+    "alt": "Estanque rodeado de sauces y praderas en Vondelpark, Ámsterdam."
+  },
+  "wembley": {
+    "src": "/photos/wembley.jpg",
+    "alt": "Arco sobre las gradas rojas del estadio de Wembley en Londres."
+  }
+}
