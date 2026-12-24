@@ -11,4 +11,6 @@ tmp/
 *.log
 .DS_Store
 .vercel/
+# Instrucciones locales generadas por Next.js al iniciar el servidor
+/AGENTS.md
 
