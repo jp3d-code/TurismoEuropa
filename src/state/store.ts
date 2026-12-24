@@ -1,0 +1,267 @@
+import { create } from "zustand";
+import {
+  initial,
+  example,
+  readShare,
+  schema,
+  toggle,
+  place,
+  type Plan,
+  type Study,
+} from "../models/plan";
+import { type Trip } from "../engine/trip";
+import { z } from "zod";
+
+export type Page =
+  | "Explorar"
+  | "Mapa"
+  | "Guardados"
+  | "Mi itinerario"
+  | "Presupuesto"
+  | "Simulador";
+export type Dialog =
+  | "help"
+  | "filters"
+  | "context"
+  | "detail"
+  | "proposal"
+  | "compare"
+  | "versions"
+  | "share"
+  | "examples"
+  | "city"
+  | "tutorial"
+  | "collection"
+  | "point"
+  | "activity"
+  | "reset"
+  | "near"
+  | "study"
+  | "costs";
+export const collections = [
+  "Mi primera vez en Europa",
+  "Gratis cerca de mí",
+  "Tengo una tarde libre",
+  "Escapadas desde mi ciudad",
+  "Museos y experiencias según mi carrera",
+  "Puertos, barcos y museos marítimos",
+  "Todo el catálogo",
+];
+export const blank = {
+  q: "",
+  collection: 0,
+  interests: [] as string[],
+  country: "",
+  price: "",
+  duration: "",
+  distance: "",
+  transport: "",
+  near: "",
+  city: "",
+  onlyKnown: false,
+};
+type Filters = typeof blank;
+const persisted = z.object({
+  plan: schema,
+  other: schema,
+  saved: z.array(z.string()).max(200),
+  history: z.array(z.string()).max(40),
+  dark: z.boolean(),
+  versions: z
+    .array(z.object({ name: z.string().max(80), plan: schema }))
+    .max(20),
+});
+type Stored = z.infer<typeof persisted>;
+type State = Stored & {
+  page: Page;
+  dialog: Dialog | null;
+  selected: string;
+  selectedCity: string;
+  candidate: Plan | null;
+  filters: Filters;
+  notice: string;
+  ready: boolean;
+  past: Plan[];
+  future: Plan[];
+  guide: number;
+  focus: string;
+  activityId: string;
+  mapKey: number;
+  set: (v: Partial<State>) => void;
+  go: (page: Page) => void;
+  open: (dialog: Dialog | null) => void;
+  toast: (msg: string) => void;
+  update: (patch: Partial<Plan>) => void;
+  trip: (patch: Partial<Trip>) => void;
+  study: (patch: Partial<Study>) => void;
+  filter: (patch: Partial<Filters>) => void;
+  fav: (id: string) => void;
+  detail: (id: string) => void;
+  load: (n: number) => void;
+  switchMode: () => void;
+  undo: (redo?: boolean) => void;
+};
+let timer: ReturnType<typeof setTimeout>;
+export const useApp = create<State>((set, get) => ({
+  plan: initial,
+  other: example(1),
+  saved: [],
+  history: [],
+  dark: false,
+  versions: [],
+  ready: false,
+  page: "Explorar",
+  dialog: null,
+  selected: "",
+  selectedCity: "",
+  candidate: null,
+  filters: blank,
+  notice: "",
+  past: [],
+  future: [],
+  guide: -1,
+  focus: "",
+  activityId: "",
+  mapKey: 0,
+  set,
+  go: (page) => {
+    set({ page, dialog: null });
+    window.scrollTo({ top: 0 });
+  },
+  open: (dialog) => set({ dialog }),
+  toast: (notice) => {
+    clearTimeout(timer);
+    set({ notice });
+    timer = setTimeout(() => set({ notice: "" }), 4200);
+  },
+  update: (patch) =>
+    set((v) => ({
+      plan: { ...v.plan, ...patch },
+      past: [...v.past.slice(-39), v.plan],
+      future: [],
+    })),
+  trip: (patch) => get().update({ t: { ...get().plan.t, ...patch } }),
+  study: (patch) => {
+    const { plan, update } = get();
+    const s = { ...plan.s, ...patch };
+    update({
+      s,
+      ...(plan.mode === "study"
+        ? {
+            t: {
+              ...plan.t,
+              days: s.nights + 1,
+              home: s.included ? s.base : "",
+              budget: s.cap,
+            },
+          }
+        : {}),
+    });
+  },
+  filter: (patch) =>
+    set((v) => ({ filters: { ...v.filters, ...patch }, mapKey: v.mapKey + 1 })),
+  fav: (id) => {
+    const added = !get().saved.includes(id);
+    set((v) => ({ saved: toggle(v.saved, id) }));
+    get().toast(added ? "Lugar guardado" : "Lugar quitado de Guardados");
+  },
+  detail: (id) =>
+    set((v) => ({
+      selected: id,
+      history: [id, ...v.history.filter((x) => x !== id)].slice(0, 40),
+      dialog: "detail",
+    })),
+  load: (n) => {
+    const p = example(n),
+      { plan, update, go, toast } = get();
+    if (plan.mode !== p.mode) set({ other: plan });
+    update(p);
+    set({ filters: blank, focus: "", guide: n === 0 ? 0 : -1 });
+    go(n === 2 ? "Simulador" : "Explorar");
+    toast(
+      n === 0
+        ? "Abre una ficha y guarda dos lugares para comenzar."
+        : "Parámetros de demostración cargados. Puedes editarlos.",
+    );
+  },
+  switchMode: () => {
+    const { other, plan } = get();
+    set({
+      other: plan,
+      plan: {
+        ...(other.mode !== plan.mode
+          ? other
+          : example(plan.mode === "tour" ? 1 : 0)),
+        rates: plan.rates,
+        currency: plan.currency,
+      },
+      past: [],
+      future: [],
+      filters: blank,
+      guide: -1,
+      focus: "",
+    });
+    get().go("Explorar");
+  },
+  undo: (redo = false) => {
+    const { plan, past, future } = get(),
+      src = redo ? future : past;
+    if (src.length)
+      set({
+        plan: src[src.length - 1],
+        past: redo ? [...past, plan] : past.slice(0, -1),
+        future: redo ? future.slice(0, -1) : [...future, plan],
+      });
+  },
+}));
+const key = "turismoeuropa-v1";
+export function hydrate() {
+  const { set, toast } = useApp.getState();
+  const load = () => {
+    if (location.hash.startsWith("#viaje=")) {
+      try {
+        const plan = readShare(location.hash);
+        set({ candidate: plan, dialog: "share" });
+      } catch {
+        toast("El enlace no es válido. Se conserva tu plan.");
+      }
+    }
+  };
+  try {
+    const json = localStorage.getItem(key);
+    if (json) {
+      const v = persisted.parse(JSON.parse(json));
+      set({
+        ...v,
+        saved: v.saved.filter(place),
+        history: v.history.filter(place),
+      });
+    }
+  } catch {
+    toast("No se pudo recuperar el guardado local.");
+  }
+  load();
+  set({ ready: true });
+  window.addEventListener("hashchange", load);
+  let failed = false;
+  const off = useApp.subscribe(
+    ({ plan, other, saved, history, dark, versions }) => {
+      if (failed) return;
+      try {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ plan, other, saved, history, dark, versions }),
+        );
+      } catch {
+        failed = true;
+        toast(
+          "El almacenamiento local no está disponible. Guarda una copia del plan.",
+        );
+      }
+    },
+  );
+  return () => {
+    off();
+    window.removeEventListener("hashchange", load);
+  };
+}

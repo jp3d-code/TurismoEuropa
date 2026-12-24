@@ -175,8 +175,9 @@ export function connection(
   to: string,
   allowed: Mode[],
   profile: Profile = "Equilibrada",
+  settings: Trip = defaults,
 ): Edge[] {
-  const f = factors({ ...defaults, profile });
+  const f = factors({ ...settings, profile });
   return (
     paths(from, allowed, f)
       .get(to)
