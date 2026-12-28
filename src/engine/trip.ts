@@ -1,4 +1,6 @@
 import { cities, places, openingOn, type Place } from "../data/catalog";
+import { calendarError, type TravelCalendar } from "./calendar";
+import { ticketCount } from "./tickets";
 import {
   modes,
   kmBetween,
@@ -41,6 +43,8 @@ export const categories: Category[] = [
 ];
 
 export type Trip = {
+  calendar?: TravelCalendar;
+  tickets?: Record<string, number>;
   route: string[];
   optional: string[];
   visits: string[];
@@ -342,6 +346,21 @@ function distribute(
         remaining = cap;
       }
     }
+    const cal = t.calendar;
+    if (cal) {
+      const start = i === 0 ? cal.startDays : 0;
+      const finish = i === route.length - 1 ? cal.endDays : 0;
+      // Work takes place locally. The transfer into the last city must
+      // finish before its first commitment and before the flight day.
+      if (start || finish) {
+        const fullDays = !cal.freeFrom && selected.length ? minimum : 0;
+        minimum = Math.max(
+          minimum,
+          start + finish + Math.max(Number(i > 0), fullDays),
+        );
+      }
+      if (i === route.length - 1) minimum++;
+    }
     const target = route.indexOf(id) === i ? city(id).days : 1;
     return {
       id,
@@ -401,7 +420,12 @@ function expenses(
       ? 0
       : Math.max(0, nights) * city(s.id).daily * roomFactor[t.lodging];
   });
-  const dailyBase = sum(stays, (s) => city(s.id).daily * s.days);
+  const dailyBase = sum(
+    stays,
+    (s, i) =>
+      city(s.id).daily *
+      Math.max(0, s.days - Number(!!t.calendar && i === stays.length - 1)),
+  );
   const pay = (category: Category, value: number) =>
     t.covered.includes(category) ? 0 : round(value);
   const costs: Record<Category, number> = {
@@ -411,7 +435,7 @@ function expenses(
       "Alimentación",
       dailyBase * foodFactor[t.food] * t.travelers,
     ),
-    Entradas: pay("Entradas", entrance * t.travelers),
+    Entradas: pay("Entradas", entrance),
     "Transporte urbano": pay(
       "Transporte urbano",
       dailyBase * 0.08 * t.travelers,
@@ -509,12 +533,29 @@ function evaluate(
   });
   if (!route.length) reasons.push("Añade una ciudad para empezar.");
   const stays = distribute(t, route, legs, open, cap);
+  if (t.calendar) {
+    const cal = t.calendar;
+    const error = calendarError(t.days, cal);
+    if (error) reasons.push(error);
+    if (cal.startCity && route[0] !== cal.startCity)
+      reasons.push(
+        "El recorrido debe salir de " + city(cal.startCity).name + ".",
+      );
+    if (cal.returnCity && route.at(-1) !== cal.returnCity)
+      reasons.push(
+        "El recorrido debe terminar en " +
+          city(cal.returnCity).name +
+          " para el vuelo de regreso.",
+      );
+  }
   const minimum = sum(stays, (s) => s.minimum);
   if (minimum > t.days)
     reasons.push(
       "Faltan " +
         (minimum - t.days) +
-        " día(s) para incluir los traslados y las visitas.",
+        (t.calendar
+          ? " día(s) para respetar los compromisos y llegar antes del vuelo."
+          : " día(s) para incluir los traslados y las visitas."),
     );
   for (const s of stays) {
     for (const p of s.closed)
@@ -549,7 +590,7 @@ function evaluate(
     );
   const entries = sum(
     selected.filter((p) => p.price != null || p.estimate != null),
-    (p) => p.price ?? p.estimate!,
+    (p) => (p.price ?? p.estimate!) * ticketCount(t, p.id),
   );
   const fare = sum(legs, price);
   const { total, costs } = expenses(t, stays, fare, entries);
@@ -559,11 +600,23 @@ function evaluate(
     );
   const edges = legs.flat();
   const travel = sum(legs, minutes);
-  const tourism = sum(stays, (s) =>
+  const unrestricted = sum(stays, (s) =>
     s.days === 0
       ? 0
       : cap * (s.days - 1) + Math.min(cap, Math.max(0, open - s.arrival)),
   );
+  const tourism = t.calendar
+    ? Math.max(
+        0,
+        unrestricted -
+          cap -
+          (t.calendar.startDays + t.calendar.endDays) *
+            (cap -
+              (t.calendar.freeFrom
+                ? Math.min(cap, Math.max(0, 1200 - t.calendar.freeFrom))
+                : 0)),
+      )
+    : unrestricted;
   const transfers = edges.length - legs.filter((l) => l.length).length;
   const comfort = edges.length
     ? pct(

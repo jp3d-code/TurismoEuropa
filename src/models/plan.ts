@@ -19,6 +19,16 @@ const block = z
   .refine((b) => b.end > b.start);
 const fee = z.enum(categories);
 const tripSchema = z.object({
+  calendar: z
+    .object({
+      startCity: z.union([z.literal(""), cid]),
+      returnCity: z.union([z.literal(""), cid]),
+      startDays: num(59).int(),
+      endDays: num(59).int(),
+      freeFrom: z.union([z.literal(0), z.number().int().min(840).max(1140)]),
+    })
+    .optional(),
+  tickets: z.record(pid, positive(30)).optional(),
   route: z.array(cid).max(42),
   optional: z.array(cid).max(40),
   visits: z.array(pid).max(200),

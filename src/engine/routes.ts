@@ -2,6 +2,7 @@ import { cities, places } from "../data/catalog";
 import { city, place, withTrip, type Plan } from "../models/plan";
 import { kmBetween, type Profile } from "./trip";
 import { simulate, type Simulation } from "./schedule";
+import { calendarError, tourismDays } from "./calendar";
 
 export type TravelOption = {
   plan: Plan;
@@ -84,12 +85,39 @@ function routesFor(
   fixed: string[],
   interests: string[],
 ) {
-  const { route, days } = p.t;
+  const { route, calendar } = p.t;
+  const days = calendar
+    ? Math.max(1, tourismDays(p.t.days, calendar))
+    : p.t.days;
   const anchors = fixed.map((id) => place(id).city);
-  if (route.length) {
-    const base = anchors.reduce(insert, route);
+  const end = calendar?.returnCity;
+  if (route.length || end) {
+    let base = anchors.reduce(insert, route);
+    if (!route.length && end) {
+      const middle = unique(anchors).filter((id) => id !== end && id !== from);
+      const start = from || middle.shift() || end;
+      base =
+        start === end && !middle.length ? [start] : [start, ...middle, end];
+    }
     const orders = differentOrders(base);
-    if (base.length > 1 && base.length <= 3 && days > base.length) {
+    if (base.length === 1 && end && days >= 2) {
+      const others = cities
+        .filter((c) => c.id !== end)
+        .sort(
+          (a, b) =>
+            Number(b.interests.some((i) => interests.includes(i))) -
+              Number(a.interests.some((i) => interests.includes(i))) ||
+            distance(a.id, end) - distance(b.id, end),
+        );
+      for (const c of others.slice(0, 7)) {
+        orders.push(from || route.length ? [end, c.id, end] : [c.id, end]);
+      }
+    }
+    if (
+      base.length > 1 &&
+      base.length <= 3 &&
+      days + Number(!!calendar?.startDays) > base.length
+    ) {
       const extra = cities.filter((c) => !base.includes(c.id));
       const score = (c: (typeof extra)[number]) => {
         const near = Math.min(...base.map((id) => distance(id, c.id)));
@@ -174,7 +202,20 @@ export function routeChoices(
       (!short && route.length > t.days)
     )
       return false;
-    const plan = withTrip(p, { route, visits: ids, profile });
+    const plan = withTrip(p, {
+      route,
+      visits: ids,
+      profile,
+      ...(t.calendar && !short
+        ? {
+            calendar: {
+              ...t.calendar,
+              startCity: t.calendar.startCity || route[0],
+              returnCity: t.calendar.returnCity || route.at(-1)!,
+            },
+          }
+        : {}),
+    });
     const sim = simulate(plan);
     if (sim.issues.length || (short && !sim.o.compatible)) return false;
     const visits = sim.items.flatMap((a) => (a.pid ? [a.pid] : []));
@@ -231,8 +272,10 @@ export function routeChoices(
     return [...options.values()].sort(rank).slice(0, 3);
   }
 
-  const routes = routesFor(p, from, fixed, interests);
-  const starters = !personal && !t.route.length && !fixed.length;
+  if (t.calendar && calendarError(t.days, t.calendar)) return [];
+  const routes = routesFor(p, t.calendar?.startCity || from, fixed, interests);
+  const starters =
+    !personal && !t.route.length && !fixed.length && !t.calendar?.returnCity;
   const tried = new Set<string>();
   const profiles: Profile[] = t.route.length
     ? ["Económica", "Equilibrada", "Rápida"]
@@ -272,6 +315,17 @@ export function routeChoices(
       if (tryPlan(route, ids, profile)) viable = true;
     }
     if (!viable) {
+      // The first or last stop may have only a late afternoon available.
+      // Retain every required sight, even if that leaves no valid route.
+      if (t.calendar && (t.calendar.startDays || t.calendar.endDays)) {
+        const other = ids.filter(
+          (id) =>
+            fixed.includes(id) ||
+            (!(t.calendar!.startDays && place(id).city === route[0]) &&
+              !(t.calendar!.endDays && place(id).city === route.at(-1))),
+        );
+        if (other.length && tryPlan(route, other)) continue;
+      }
       const lowCost = unique(route).flatMap((id) => {
         const v = sights(id).find(
           (v) => v.price === 0 && !fixed.includes(v.id),

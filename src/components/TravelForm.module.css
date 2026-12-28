@@ -1,0 +1,147 @@
+.form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.first,
+.endpoints,
+.dates,
+.values {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+.first {
+  grid-template-columns: 1.25fr 1fr;
+}
+.endpoints {
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  gap: 6px;
+}
+.swap {
+  height: 34px;
+  width: 32px;
+  margin-bottom: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.swap:hover {
+  background: var(--tint);
+}
+.dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dates input {
+  appearance: none;
+  max-width: 100%;
+}
+.values {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+}
+.legend,
+.dated {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 13px;
+}
+.legend small,
+.dated {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dated {
+  justify-content: space-between;
+}
+.summary {
+  display: grid;
+  grid-template-columns: auto 0.95fr 1.15fr;
+  gap: 10px;
+  align-items: center;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px 15px;
+  color: var(--brand);
+  font-size: 14px;
+}
+.summary strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.summary span {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.summary div:last-child {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  font-size: 13px;
+}
+@media (max-width: 890px) {
+  .first {
+    grid-template-columns: 1fr;
+  }
+  .values {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .values label:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .summary {
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    align-items: start;
+    padding: 11px;
+  }
+  .summary div:last-child {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 7px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .form input,
+  .form select {
+    font-size: 16px;
+    padding-inline: 6px;
+  }
+  .form label {
+    font-size: 12px;
+  }
+  .legend {
+    gap: 2px;
+  }
+  .dates {
+    gap: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .endpoints {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    gap: 4px;
+  }
+  .swap {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 7px;
+  }
+  .dates {
+    grid-template-columns: 1fr;
+  }
+}

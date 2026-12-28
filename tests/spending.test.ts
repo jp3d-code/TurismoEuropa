@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { example, share, withTrip } from "../src/models/plan";
 import { simulate } from "../src/engine/schedule";
+import { budgetBreakdown } from "../src/services/export";
 import {
   dailyForecast,
+  dailySpending,
   dayEnd,
   expensesAt,
   expensesKey,
@@ -21,6 +23,114 @@ const dinner: Expense = {
   rate: 4.1,
   currency: "PEN",
 };
+
+test("El detalle de cada día coincide con el presupuesto PDF y los acumulados en las tres monedas", () => {
+  for (const currency of ["EUR", "USD", "PEN"] as const) {
+    const p = withTrip(
+      { ...example(2), currency, date: "2028-02-28" },
+      {
+        shopping: 45.15,
+        extras: 31.27,
+        reserve: 12,
+        visits: ["retiro", "eiffel"],
+      },
+    );
+    const sim = simulate(p);
+    const budget = budgetBreakdown(p, sim);
+    const entries = Array.from({ length: 25 }, (_, i) => ({
+      ...dinner,
+      id: "gasto-" + i,
+      minute: i * 710,
+      amount: 3.12 + i,
+    }));
+    const cutoff = 4 * 1440 + 1350;
+    const { days, totals } = dailySpending(p, sim, entries, cutoff);
+    assert.equal(days[0].destination, "Madrid");
+    assert.equal(days[1].date, "2028-02-29");
+    assert.equal(days.at(-1)?.destination, "Roma");
+    assert.deepEqual(
+      days.map((d) => d.plan),
+      budget.days.map((d) => d.amount),
+    );
+    assert.equal(
+      days.reduce((a, d) => a + d.plan, 0),
+      totals.plan,
+    );
+    assert.equal(
+      days.reduce((a, d) => a + (d.expected ?? 0), 0),
+      totals.expected,
+    );
+    assert.equal(
+      days.reduce((a, d) => a + (d.actual ?? 0), 0),
+      totals.actual,
+    );
+    assert.equal(
+      totals.actual,
+      Math.round(expensesAt(entries, cutoff) * p.rates[currency] * 100),
+    );
+    assert.equal(totals.difference, totals.actual! - totals.expected);
+    for (const d of days) {
+      assert.equal(
+        d.planned.reduce((a, x) => a + x.cents, d.unassigned),
+        d.plan,
+      );
+      assert.ok(d.unassigned >= 0);
+      assert.equal(
+        d.entries.reduce((a, x) => a + x.cents, 0),
+        d.actual ?? 0,
+      );
+      assert.ok(d.entries.every((x) => x.minute <= cutoff));
+      if (d.day > 5) assert.equal(d.expected, null);
+    }
+  }
+});
+
+test("El detalle usa la hora del corte, respeta medianoche y distingue un día sin registro", () => {
+  const p = example(2),
+    sim = simulate(p);
+  const entries = [1439, 1440, 1541, dayEnd(p.t.days) + 1]
+    .map((minute, i) => ({ ...dinner, minute, id: String(i) }))
+    .reverse();
+  const { days, totals } = dailySpending(p, sim, entries, 1540);
+  assert.equal(days[0].actual, 1000);
+  assert.equal(days[1].actual, 1000);
+  assert.equal(totals.actual, 2000);
+  assert.equal(days[0].plan, days[0].expected);
+  assert.ok(days[1].plan > days[1].expected!);
+  assert.equal(days[1].difference, 1000 - days[1].expected!);
+  assert.equal(days[2].actual, null);
+  assert.equal(days[2].difference, null);
+  assert.equal(
+    totals.expected,
+    Math.round(forecast(p, sim).amountAt(1540) * 100),
+  );
+  const full = dailySpending(p, sim, entries, dayEnd(p.t.days) + 1);
+  assert.equal(full.totals.actual, 3000);
+  assert.equal(full.totals.plan, full.totals.expected);
+  assert.deepEqual(
+    full.days[1].entries.map((x) => x.minute),
+    [1440, 1541],
+  );
+  assert.equal(full.days[2].difference, null);
+  const notStarted = dailySpending(p, sim, entries, -1);
+  assert.equal(notStarted.totals.actual, null);
+  assert.equal(notStarted.totals.expected, 0);
+  assert.ok(
+    notStarted.days.every((d) => d.expected === null && d.entries.length === 0),
+  );
+});
+
+test("Una salida corta sin costo no inventa gastos ni diferencias antes del primer registro", () => {
+  const p = withTrip(example(1), { visits: ["retiro"] });
+  const sim = simulate(p);
+  const empty = dailySpending(p, sim, [], dayEnd(1));
+  assert.equal(empty.days.length, 1);
+  assert.equal(empty.days[0].destination, "Madrid");
+  assert.equal(empty.days[0].plan, 0);
+  assert.equal(empty.days[0].difference, null);
+  const spent = dailySpending(p, sim, [dinner], dayEnd(1));
+  assert.equal(spent.days[0].difference, 1000);
+});
 
 test("El PDF y la Curva S cierran al céntimo con la reserva y los gastos sin hora", () => {
   for (const p of [

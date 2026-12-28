@@ -33,6 +33,9 @@ import { Empty, Field, Num, demo } from "./UI";
 import { ClockInput, Cash } from "./Settings";
 import { Issues } from "./Planner";
 import { BudgetIdeas } from "./BudgetIdeas";
+import { ticketCount } from "../engine/tickets";
+import { ClearRoute } from "./ClearRoute";
+import { TravelSummary } from "./TravelForm";
 export function ActivityForm({ sim }: { sim: Simulation }) {
   const { activityId: id, plan: p, update, open } = useApp();
   const original = sim.items.find((a) => a.id === id);
@@ -46,12 +49,16 @@ export function ActivityForm({ sim }: { sim: Simulation }) {
       price: 0,
     },
   );
+  const protectedFlight =
+    p.mode === "tour" &&
+    !!p.t.calendar &&
+    (v.day - 1) * 1440 + v.start + v.duration > (p.t.days - 1) * 1440;
   return (
     <form
       className="stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!v.title.trim()) return;
+        if (!v.title.trim() || protectedFlight) return;
         const { title, day, start, duration, price } = v;
         update({
           edits: {
@@ -97,7 +104,15 @@ export function ActivityForm({ sim }: { sim: Simulation }) {
           onChange={(price) => set({ ...v, price })}
         />
       </div>
-      <button className="primary">Guardar actividad</button>
+      {protectedFlight && (
+        <p role="alert" className="alert">
+          El último día está reservado para el vuelo. Elige una fecha y hora
+          anteriores.
+        </p>
+      )}
+      <button className="primary" disabled={protectedFlight}>
+        Guardar actividad
+      </button>
     </form>
   );
 }
@@ -141,6 +156,9 @@ export function Timeline({ sim }: { sim: Simulation }) {
       <div className="row apart">
         <h1>Mi itinerario</h1>
         <div className="row">
+          {!!(t.route.length || t.visits.length || sim.items.length) && (
+            <ClearRoute />
+          )}
           <button className="btn" onClick={() => open("share")}>
             <Share2 /> Compartir
           </button>
@@ -165,6 +183,7 @@ export function Timeline({ sim }: { sim: Simulation }) {
       ) : (
         <>
           <Deliverables sim={sim} />
+          {!student && t.calendar && <TravelSummary t={t} />}
           <BudgetIdeas sim={sim} />
           <div className="row apart subline">
             <div className="switch">
@@ -243,6 +262,12 @@ export function Timeline({ sim }: { sim: Simulation }) {
                               <small>
                                 {duration(a.duration)} · Hasta las{" "}
                                 {clock(a.start + a.duration)}{" "}
+                                {a.pid &&
+                                  " · " +
+                                    ticketCount(t, a.pid) +
+                                    (ticketCount(t, a.pid) === 1
+                                      ? " entrada "
+                                      : " entradas ")}
                                 {a.pending && "· Por confirmar"}
                                 {sim.clashes.has(a.id) && " · Solapamiento"}
                               </small>

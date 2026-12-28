@@ -1,13 +1,16 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { feature } from "topojson-client";
 import atlas from "world-atlas/countries-50m.json";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import { cities, type Place } from "../data/catalog";
-import { city } from "../models/plan";
+import { city, place, type Plan } from "../models/plan";
 import { departure } from "../engine/outing";
-import type { Simulation } from "../engine/schedule";
+import { simulate, type Simulation } from "../engine/schedule";
+import type { TravelOption } from "../engine/routes";
+import type { Edge } from "../engine/graph";
+import styles from "./RouteMap.module.css";
 import { useApp } from "../state/store";
 const topo = atlas as unknown as Topology<{ countries: GeometryCollection }>;
 const geo = feature(topo, topo.objects.countries);
@@ -42,19 +45,103 @@ const pathStyles = {
   ferry: ["#993aa3", "2 6 9 6"],
 };
 type Point = { lat: number; lng: number };
+type Stop = Point & { name: string; cityId?: string; pid?: string };
+type Segment = { from: Stop; to: Stop; edge?: Edge; local?: boolean };
+const key = (p: Point) => p.lat + "," + p.lng;
+
+function itinerary(plan: Plan, sim: Simulation) {
+  const stops: Stop[] = sim.r.route.map((id) => ({ ...city(id), cityId: id }));
+  const visits: Stop[] = sim.items.flatMap((a) =>
+    a.pid ? [{ ...place(a.pid), pid: a.pid }] : [],
+  );
+  const lines: Segment[] = [];
+  const short = plan.mode === "study";
+  const local = short || new Set(sim.r.route).size <= 1;
+  if (local && visits.length) {
+    const base = city(sim.r.route[0] || place(visits[0].pid!).city);
+    const origin: Stop = short
+      ? departure(plan.s)
+      : { lat: base.stationLat, lng: base.stationLng, name: base.station };
+    const sequence = [
+      origin,
+      ...visits,
+      ...(short || plan.t.calendar?.returnCity === base.id ? [origin] : []),
+    ];
+    sequence.slice(1).forEach((to, i) => lines.push({ from: sequence[i], to }));
+    return { stops: sequence, lines, visits, local };
+  }
+  for (const edge of sim.r.legs.flat()) {
+    lines.push({ from: city(edge.from), to: city(edge.to), edge });
+  }
+  // Only draw local sightseeing connections at street level.
+  for (const id of new Set(sim.r.route)) {
+    let from: Stop = city(id);
+    for (const to of visits.filter((v) => place(v.pid!).city === id)) {
+      lines.push({ from, to, local: true });
+      from = to;
+    }
+  }
+  return { stops, lines, visits, local };
+}
+
+// Separate routes sharing a connection on screen, keeping both endpoints fixed.
+function curve(map: L.Map, from: Stop, to: Stop, lane: number) {
+  const a = map.latLngToLayerPoint(from),
+    b = map.latLngToLayerPoint(to);
+  const delta = b.subtract(a),
+    length = a.distanceTo(b);
+  const bend =
+    lane * (key(from) < key(to) ? 1 : -1) * Math.min(length * 0.14, 20);
+  const coords: L.LatLng[] = [];
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const distance = (4 * t * (1 - t) * bend) / (length || 1);
+    coords.push(
+      map.layerPointToLatLng(
+        a
+          .add(delta.multiplyBy(t))
+          .add(L.point(-delta.y * distance, delta.x * distance)),
+      ),
+    );
+  }
+  return { coords, length, angle: Math.atan2(delta.y, delta.x) };
+}
+
 export default function Geo({
   items,
-  sim,
+  sim: supplied,
   pick,
+  choices,
+  highlight = 0,
+  colors,
 }: {
   items?: Place[];
   sim?: Simulation;
   pick?: (p: Point) => void;
+  choices?: TravelOption[];
+  highlight?: number;
+  colors?: string[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { plan: p, set, detail, focus, filters: f, mapKey } = useApp();
+  const { plan: p, set, detail, focus, filters: f, mapKey, page } = useApp();
   const { s, t } = p,
     study = p.mode === "study";
+  const [show, switchView] = useState(() => ({
+    key: mapKey,
+    route: !f.near && !(focus && place(focus)?.name === f.q),
+  }));
+  const planMap =
+    !choices &&
+    !supplied &&
+    !pick &&
+    page === "Mapa" &&
+    (study ? !!t.visits.length : !!t.route.length);
+  const showRoute =
+    planMap && (show.key === mapKey ? show.route : !f.q && !f.near && !f.city);
+  const sim = useMemo(
+    () => supplied ?? (planMap ? simulate(p) : undefined),
+    [p, planMap, supplied],
+  );
   useEffect(() => {
     if (!ref.current) return;
     const map = L.map(ref.current, {
@@ -67,8 +154,14 @@ export default function Geo({
     map.attributionControl.setPrefix(false);
     map
       .getContainer()
-      .setAttribute("aria-label", "Mapa geográfico interactivo");
-    const terrain = L.geoJSON(geo, {
+      .setAttribute(
+        "aria-label",
+        choices ? "Comparación de rutas" : "Mapa geográfico interactivo",
+      );
+    // Keep land beneath both street tiles and lines, even on network errors.
+    map.createPane("baseGeografica").style.zIndex = "150";
+    L.geoJSON(geo, {
+      pane: "baseGeografica",
       style: () => ({
         color: "#b3c9ce",
         weight: 1,
@@ -86,11 +179,6 @@ export default function Geo({
           '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       },
     );
-    // Un polígono vectorial de Leaflet queda por encima del panel de teselas.
-    // Quitar la base opaca mientras se ven las calles y restaurarla si falla la red.
-    streets
-      .on("add", () => terrain.remove())
-      .on("remove", () => terrain.addTo(map));
     L.control.scale({ imperial: false, maxWidth: 100 }).addTo(map);
     const points = L.layerGroup().addTo(map),
       lines = L.layerGroup().addTo(map);
@@ -98,31 +186,35 @@ export default function Geo({
     const available = items
       ? cities.filter((c) => catalog.some((v) => v.city === c.id))
       : cities;
-    const route = study
-      ? [
-          s.base,
-          ...t.visits
-            .map((id) => catalog.find((v) => v.id === id)?.city || "")
-            .filter(Boolean),
-        ]
-      : t.route;
+    const routes =
+      choices?.map(({ plan, sim }) => itinerary(plan, sim)) ??
+      (sim ? [itinerary(p, sim)] : []);
+    const routeFocus = !!choices || !!supplied || showRoute;
+    const shown =
+      highlight && routes[highlight - 1] ? [routes[highlight - 1]] : routes;
+    const bounds = shown.flatMap((r) => [
+      ...r.stops,
+      ...r.lines.flatMap((l) => [l.from, l.to]),
+    ]);
+    const local = shown.every((r) => r.local);
     const positions = pick
       ? [departure(s)]
-      : sim
-        ? study
-          ? [departure(s), ...catalog]
-          : t.route.map(city)
+      : routeFocus && bounds.length
+        ? bounds
         : study && catalog.length
           ? [departure(s), ...catalog]
           : catalog;
     const center = () => {
-      if (!positions.length) map.setView([49, 7], 4);
+      const { x, y } = map.getSize();
+      if (!positions.length || x <= 100 || y <= 150)
+        map.setView([49, 7], 4, { animate: false });
       else
         map.fitBounds(
           L.latLngBounds(positions.map((a) => L.latLng(a.lat, a.lng))),
           {
-            padding: [42, 58],
-            maxZoom: pick ? 13 : study ? 14 : sim ? 7 : 15,
+            paddingTopLeft: [50, 42],
+            paddingBottomRight: [50, supplied ? 108 : 65],
+            maxZoom: pick ? 13 : study ? 14 : routeFocus && !local ? 8 : 15,
             animate: false,
           },
         );
@@ -148,7 +240,7 @@ export default function Geo({
         {
           "Calles · OpenStreetMap": streets,
           Marcadores: points,
-          ...(sim ? { Conexiones: lines } : {}),
+          ...(routes.length ? { Conexiones: lines } : {}),
         },
         { collapsed: true },
       )
@@ -179,7 +271,7 @@ export default function Geo({
       on: () => void,
     ) {
       const icon = L.divIcon({
-        className: "geoPin " + cls,
+        className: cls === styles.dot ? cls : "geoPin " + cls,
         html,
         iconAnchor: [15, 15],
         iconSize: [30, 30],
@@ -196,6 +288,150 @@ export default function Geo({
         "click",
         on,
       );
+      return m;
+    }
+    function trace(z: number) {
+      lines.clearLayers();
+      const segments = routes.flatMap(({ lines }, i) =>
+        lines
+          .filter((l) => !l.local || z >= 9)
+          .map((line) => ({
+            ...line,
+            route: i + 1,
+            key: [key(line.from), key(line.to)].sort().join("/"),
+          })),
+      );
+      const groups = new Map<string, typeof segments>();
+      for (const item of segments) {
+        const group = groups.get(item.key) ?? [];
+        group.push(item);
+        groups.set(item.key, group);
+      }
+      for (const segment of segments) {
+        const { from, to, edge, route } = segment;
+        const group = groups.get(segment.key)!;
+        // Even two different legs may be nearly collinear (e.g. Sevilla,
+        // Madrid and Paris). Fan out the three paths in the overview.
+        const lane =
+          group.length === 1 && choices && choices.length > 1 && !highlight
+            ? ((choices.length + 1) / 2 - route) * 0.92
+            : group.indexOf(segment) - (group.length - 1) / 2;
+        const { coords, length, angle } = curve(map, from, to, lane);
+        const faded = !!highlight && route !== highlight;
+        const color =
+          colors?.[route - 1] ?? (edge ? pathStyles[edge.mode][0] : "#007970");
+        const dashArray = choices || !edge ? "" : pathStyles[edge.mode][1];
+        const title =
+          (choices ? "Ruta " + route + " · " : "") +
+          from.name +
+          " → " +
+          to.name +
+          (edge ? " · " + edge.mode + " · " + edge.km + " km" : "");
+        const path = L.polyline(coords, {
+          className: "trip-line route-" + route,
+          weight: faded ? 3 : 4,
+          color,
+          opacity: faded ? 0.22 : 0.95,
+          dashArray,
+          smoothFactor: 0.3,
+          interactive: !faded,
+        })
+          .addTo(lines)
+          .bindTooltip(title);
+        path.getElement()?.setAttribute("aria-label", title);
+        if (length < 50 || faded) continue;
+        const arrow = document.createElement("span");
+        arrow.style.transform = "rotate(" + angle + "rad)";
+        arrow.style.borderLeftColor = color;
+        L.marker(coords[10], {
+          icon: L.divIcon({
+            className: styles.arrow,
+            html: arrow,
+            iconSize: [10, 12],
+          }),
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: -500,
+        }).addTo(lines);
+      }
+    }
+    function routePins(z: number) {
+      const pins = new Set<string>();
+      const overview = shown.length > 1;
+      const labels: { point: L.Point; label: HTMLElement }[] = [];
+      const { x: width, y: height } = map.getSize();
+      const taken = [
+        L.bounds([0, 0], [50, 123]),
+        L.bounds([width - 64, 0], [width, 65]),
+        L.bounds([0, height - 22], [width, height]),
+      ];
+      const radius = overview ? 9 : 18;
+      for (const r of shown) {
+        const stops = !r.local && z >= 9 ? [...r.stops, ...r.visits] : r.stops;
+        for (const [i, v] of stops.entries()) {
+          if (pins.has(key(v))) continue;
+          pins.add(key(v));
+          const point = map.latLngToContainerPoint(v);
+          const edge = L.point(radius, radius);
+          taken.push(L.bounds(point.subtract(edge), point.add(edge)));
+          const text = "<span>" + v.name + "</span>";
+          const number = r.local && i === 0 ? "A" : String(r.local ? i : i + 1);
+          const cls = overview ? styles.dot : v.pid ? "spot" : "numbered";
+          const marker = mark(
+            v,
+            v.name,
+            (overview ? "" : number) + text,
+            cls,
+            () => {
+              if (!choices && v.pid) return detail(v.pid);
+              if (!choices && v.cityId)
+                return set({ dialog: "city", selectedCity: v.cityId });
+              const visits = r.visits.filter(
+                (p) => v.cityId && p.pid && place(p.pid).city === v.cityId,
+              );
+              map.fitBounds(L.latLngBounds([v, ...visits]), {
+                maxZoom: 14,
+                padding: [42, 42],
+              });
+            },
+          );
+          const label = marker.getElement()?.querySelector("span");
+          if (label) labels.push({ point, label });
+        }
+      }
+      // Fit labels around stops and controls on narrow screens.
+      for (const {
+        point: { x, y },
+        label,
+      } of labels) {
+        const w = label.offsetWidth,
+          h = label.offsetHeight;
+        const left = Math.max(3, Math.min(x - w / 2, width - w - 3));
+        const vertical = y - h / 2;
+        const fit = [
+          [left, y + radius],
+          [left, y - radius - h],
+          [x + radius, vertical],
+          [x - radius - w, vertical],
+        ].find(
+          ([l, t]) =>
+            l >= 0 &&
+            l + w <= width &&
+            t >= 0 &&
+            t + h <= height &&
+            !taken.some((rect) =>
+              rect.overlaps(L.bounds([l, t], [l + w, t + h])),
+            ),
+        );
+        if (!fit) {
+          label.remove();
+          continue;
+        }
+        const [l, t] = fit;
+        taken.push(L.bounds([l - 1, t - 1], [l + w + 1, t + h + 1]));
+        label.style.left = l - x + 15 + "px";
+        label.style.top = t - y + 15 + "px";
+      }
     }
     function draw() {
       points.clearLayers();
@@ -213,6 +449,11 @@ export default function Geo({
         );
         return;
       }
+      trace(z);
+      if (routeFocus && bounds.length) {
+        routePins(z);
+        return;
+      }
       if (study)
         mark(
           departure(s),
@@ -221,19 +462,19 @@ export default function Geo({
           "numbered base",
           () => map.setView(departure(s), 14),
         );
-      if ((!sim && z >= 9) || (study && sim)) {
-        for (const [i, v] of catalog.entries())
+      if (z >= 9) {
+        for (const v of catalog)
           mark(
             v,
             v.name,
-            (sim ? String(i + 1) : "●") +
+            "●" +
               (z >= 10 && catalog.length <= 3
                 ? "<span>" + v.name + "</span>"
                 : ""),
             "spot " + (focus === v.id ? "active" : ""),
             () => detail(v.id),
           );
-      } else if (!sim && z < 4.8) {
+      } else if (z < 4.8) {
         for (const name of new Set(available.map((c) => c.country))) {
           const list = available.filter((c) => c.country === name);
           const center = countryPoints[name];
@@ -251,57 +492,73 @@ export default function Geo({
           );
         }
       } else {
-        for (const c of sim ? cities : available) {
-          const i = sim ? route.indexOf(c.id) : -1;
-          mark(
-            c,
-            c.name,
-            (i < 0 ? "" : String(i + 1)) + "<span>" + c.name + "</span>",
-            i < 0 ? "town" : "numbered",
-            () =>
-              sim
-                ? set({ dialog: "city", selectedCity: c.id })
-                : map.fitBounds(
-                    L.latLngBounds(catalog.filter((v) => v.city === c.id)),
-                    { padding: [54, 54], maxZoom: 14 },
-                  ),
+        for (const c of available) {
+          mark(c, c.name, "<span>" + c.name + "</span>", "town", () =>
+            supplied
+              ? set({ dialog: "city", selectedCity: c.id })
+              : map.fitBounds(
+                  L.latLngBounds(catalog.filter((v) => v.city === c.id)),
+                  { padding: [54, 54], maxZoom: 14 },
+                ),
           );
         }
-      }
-    }
-    if (sim) {
-      const edges = (study ? sim.o.legs : sim.r.legs).flat();
-      if (study && catalog.length)
-        L.polyline([departure(s), ...catalog, departure(s)], {
-          color: "#0c899d",
-          weight: 3,
-          dashArray: "5 7",
-          className: "running",
-        }).addTo(lines);
-      for (const e of edges) {
-        const [color, dashArray] = pathStyles[e.mode];
-        L.polyline([city(e.from), city(e.to)], {
-          weight: 4,
-          color,
-          dashArray,
-          className: dashArray ? "running" : "rail",
-        })
-          .addTo(lines)
-          .bindTooltip(e.mode + " · " + e.km + " km");
       }
     }
     if (pick)
       map.on("click", (e) => pick({ lat: e.latlng.lat, lng: e.latlng.lng }));
     draw();
     map.on("zoomend", draw);
-    const ro = new ResizeObserver(() => map.invalidateSize());
+    const ro = new ResizeObserver(() => {
+      const before = map.getSize();
+      map.invalidateSize();
+      if ((!before.x || !before.y) && map.getSize().x && map.getSize().y) {
+        center();
+        draw();
+      }
+    });
     ro.observe(ref.current);
     return () => {
       ro.disconnect();
-      streets.off("remove");
-      terrain.remove();
+      streets.off("tileerror");
       map.remove();
     };
-  }, [items, sim, pick, p, study, s, t, detail, set, f, focus, mapKey]);
-  return <div className="geo" ref={ref} />;
+  }, [
+    items,
+    sim,
+    pick,
+    p,
+    study,
+    s,
+    detail,
+    set,
+    focus,
+    mapKey,
+    choices,
+    supplied,
+    highlight,
+    colors,
+    showRoute,
+  ]);
+  return (
+    <>
+      {planMap && (
+        <div role="group" aria-label="Vista del mapa" className={styles.bar}>
+          <button
+            aria-pressed={showRoute}
+            onClick={() => switchView({ key: mapKey, route: true })}
+          >
+            Mi recorrido
+          </button>
+          <button
+            aria-pressed={!showRoute}
+            onClick={() => switchView({ key: mapKey, route: false })}
+          >
+            Lugares
+          </button>
+          <small>Trazado orientativo</small>
+        </div>
+      )}
+      <div className="geo" ref={ref} />
+    </>
+  );
 }

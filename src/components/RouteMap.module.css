@@ -1,0 +1,158 @@
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+  background: var(--surface);
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: var(--brand);
+  font-weight: 680;
+  padding: 13px 16px;
+  gap: 9px;
+  border-radius: 14px;
+}
+.toggle svg:last-child {
+  margin-left: auto;
+}
+.toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 15px 15px;
+  gap: 10px;
+}
+.body > .canvas {
+  min-height: 285px;
+  height: clamp(285px, 45dvh, 430px);
+  border-radius: 12px;
+}
+.switches,
+.bar {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.switches button,
+.bar button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 620;
+  border: 1px solid var(--line);
+  min-height: 36px;
+}
+.switches button[aria-pressed="true"],
+.bar button[aria-pressed="true"] {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--tint);
+}
+.body i {
+  display: inline-block;
+  width: 12px;
+  height: 5px;
+  border-radius: 3px;
+}
+.list {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.list > div {
+  display: grid;
+  grid-template-columns: 12px max-content minmax(0, 1fr);
+  gap: 7px;
+}
+.list i {
+  margin-top: 7px;
+}
+.body p,
+.bar small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bar {
+  flex-wrap: nowrap;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54px;
+  background: var(--surface);
+  padding: 8px;
+}
+.bar + div {
+  top: 54px;
+}
+.bar small {
+  margin-left: auto;
+}
+.arrow {
+  pointer-events: none;
+}
+.arrow span {
+  display: block;
+  border-left: 10px solid;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  filter: drop-shadow(0px 0px 1px white);
+}
+.dot::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 12px;
+  height: 12px;
+  background: #102a43;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 4px #102a4350;
+}
+.dot span {
+  position: absolute;
+  border-radius: 5px;
+  padding: 1px 4px;
+  background: #fffffff0;
+  color: #102a43;
+  font-weight: 650;
+  font-size: 11px;
+  max-width: 115px;
+  text-align: center;
+  width: max-content;
+}
+@media (max-width: 620px) {
+  .body {
+    padding: 0 8px 10px;
+  }
+  .switches {
+    gap: 4px;
+  }
+  .switches button {
+    flex: auto;
+    padding: 6px 4px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .bar button {
+    padding: 6px 7px;
+    font-size: 12px;
+  }
+  .bar small {
+    font-size: 11px;
+  }
+  .list {
+    font-size: 12px;
+  }
+  .body i {
+    width: 9px;
+  }
+}

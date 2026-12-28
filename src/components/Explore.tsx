@@ -34,6 +34,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { places, interests } from "../data/catalog";
+import { ClearRoute } from "./ClearRoute";
 import { outingWindows } from "../models/windows";
 import { useApp, blank, collections } from "../state/store";
 import {
@@ -345,7 +346,17 @@ export function Explore() {
   const reset = () => filter(blank);
   function startSaved() {
     const ids = Array.from(new Set(saved.map((id) => place(id).city)));
-    const t = { ...p.t, visits: saved, route: ids };
+    const t = {
+      ...p.t,
+      visits: saved,
+      route: ids,
+      tickets: undefined,
+      calendar: p.t.calendar && {
+        ...p.t.calendar,
+        startCity: ids[0] || "",
+        returnCity: ids.at(-1) || "",
+      },
+    };
     if (study) set({ candidate: { ...p, t }, dialog: "proposal" });
     else {
       update({ t });
@@ -420,6 +431,14 @@ export function Explore() {
         id="results"
         className={"wrap results " + (map ? "mapPage" : "")}
       >
+        {map && (
+          <div className="row apart">
+            <button className="btn" onClick={() => open("compare")}>
+              <Route /> Ver 3 rutas
+            </button>
+            {!!(p.t.visits.length || p.t.route.length) && <ClearRoute />}
+          </div>
+        )}
         {guide >= 0 && (
           <div className="tip row apart">
             <b>

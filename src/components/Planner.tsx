@@ -1,5 +1,7 @@
 "use client";
 import { useMemo } from "react";
+import { TicketQuantities } from "./TicketQuantities";
+import { ClearRoute } from "./ClearRoute";
 import {
   PieChart,
   Pie,
@@ -125,6 +127,12 @@ function Summary({ sim }: { sim: Simulation }) {
     balance = budget - sim.total;
   const arr = student ? t.visits : t.route;
   function move(i: number, j: number) {
+    if (
+      !student &&
+      t.calendar &&
+      [i, j].some((n) => n === 0 || n === arr.length - 1)
+    )
+      return;
     const list = [...arr];
     list.splice(j, 0, ...list.splice(i, 1));
     trip(student ? { visits: list } : { route: list });
@@ -200,7 +208,9 @@ function Summary({ sim }: { sim: Simulation }) {
           return (
             <li
               key={id + i}
-              draggable
+              draggable={
+                student || !t.calendar || (i > 0 && i < arr.length - 1)
+              }
               onDragStart={(e) =>
                 e.dataTransfer.setData("text/plain", String(i))
               }
@@ -226,7 +236,12 @@ function Summary({ sim }: { sim: Simulation }) {
                 </button>
                 <button
                   className="icon"
-                  disabled={!i}
+                  disabled={
+                    !i ||
+                    (!student &&
+                      !!t.calendar &&
+                      (i === 1 || i === arr.length - 1))
+                  }
                   aria-label={"Subir " + label}
                   onClick={() => move(i, i - 1)}
                 >
@@ -235,7 +250,12 @@ function Summary({ sim }: { sim: Simulation }) {
                 <button
                   className="icon"
                   aria-label={"Bajar " + label}
-                  disabled={i === arr.length - 1}
+                  disabled={
+                    i === arr.length - 1 ||
+                    (!student &&
+                      !!t.calendar &&
+                      (i === 0 || i === arr.length - 2))
+                  }
                   onClick={() => move(i, i + 1)}
                 >
                   <ArrowDown />
@@ -243,6 +263,11 @@ function Summary({ sim }: { sim: Simulation }) {
                 <button
                   className="icon"
                   aria-label={"Eliminar " + label}
+                  disabled={
+                    !student &&
+                    !!t.calendar &&
+                    (i === 0 || i === arr.length - 1)
+                  }
                   onClick={() =>
                     trip(
                       student
@@ -295,6 +320,7 @@ function Summary({ sim }: { sim: Simulation }) {
       <button className="primary" onClick={() => go("Mi itinerario")}>
         <CalendarDays /> Ver itinerario
       </button>
+      {arr.length > 0 && <ClearRoute />}
       {demo}
     </div>
   );
@@ -477,6 +503,7 @@ export function Budget({ sim }: { sim: Simulation }) {
         </div>
       </div>
       {!!sim.items.length && <Deliverables sim={sim} />}
+      <TicketQuantities sim={sim} />
       <div className="columns">
         <section className="box stack">
           <h2>

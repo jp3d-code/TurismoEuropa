@@ -15,6 +15,8 @@ import {
   type Category,
 } from "./trip";
 import { outing, limit, type Outing } from "./outing";
+import { dayKind } from "./calendar";
+import { ticketCount } from "./tickets";
 
 export type Activity = Edit & {
   id: string;
@@ -115,7 +117,11 @@ function vacation(p: Plan, r: Result) {
   );
   const food = allocate(
     r.costs.Alimentación,
-    days.flatMap(({ c }) => [c.daily, 2 * c.daily, 2 * c.daily]),
+    days.flatMap(({ c }, i) =>
+      dayKind(t, i + 1) === "flight"
+        ? [0, 0, 0]
+        : [c.daily, 2 * c.daily, 2 * c.daily],
+    ),
   );
   const result: Activity[] = [];
   const assigned = new Set<string>();
@@ -125,6 +131,8 @@ function vacation(p: Plan, r: Result) {
   const pace = visitCapacity(t);
   for (const [index, { c, i, j, arrival }] of days.entries()) {
     const date = addDate(p.date, index);
+    const kindOfDay = dayKind(t, index + 1);
+    const work = kindOfDay === "work";
     let cursor = 480;
     const prefix = c.id + "-" + i + "-" + j + "-";
     function add(
@@ -147,9 +155,23 @@ function vacation(p: Plan, r: Result) {
         kind,
         pid,
         pending,
+        ...(t.calendar &&
+        (kind === "margen" || kind === "clase" || kind === "trayecto")
+          ? { locked: true }
+          : {}),
         ...(kind === "descanso" && { cityId: c.id }),
       });
       cursor += duration;
+    }
+    if (kindOfDay === "flight") {
+      cursor = 0;
+      add(
+        "vuelo",
+        "margen",
+        "Día reservado para el vuelo a Latinoamérica · " + c.name,
+        DAY,
+      );
+      continue;
     }
     const startCity = arrival.length ? city(r.route[i - 1]) : c;
     add("des", "comida", "Desayuno · " + startCity.name, 30, food[index * 3]);
@@ -167,14 +189,33 @@ function vacation(p: Plan, r: Result) {
       add("alm", "comida", "Almuerzo · " + c.name, 60, food[index * 3 + 1]);
       lunch = true;
     }
-    let left = pace;
+    if (work) {
+      const commitment = "Trabajo, estudios o competencia · " + c.name;
+      add("compromiso-am", "clase", commitment, 780 - cursor);
+      eat();
+      add(
+        "compromiso-pm",
+        "clase",
+        commitment,
+        (t.calendar!.freeFrom || 1200) - cursor,
+      );
+    }
+    let left = work
+      ? t.calendar!.freeFrom
+        ? Math.min(pace, Math.max(0, 1200 - cursor))
+        : 0
+      : pace;
     for (const v of chosen) {
       if (v.city !== c.id || assigned.has(v.id)) continue;
       const hours = openingOn(v, date);
       if (hours === null) continue;
       if (cursor >= 750 && !lunch) eat();
       const start = Math.max(cursor, hours?.[0] ?? 0);
-      const close = Math.min(hours?.[1] ?? DAY, latest - 60 - (lunch ? 0 : 60));
+      const close = Math.min(
+        hours?.[1] ?? DAY,
+        latest - 60 - (lunch ? 0 : 60),
+        work ? 1200 : DAY,
+      );
       // Una visita que no cabe se intenta al día siguiente. Si no quedan
       // días habrá una advertencia explícita en la simulación.
       if (start + v.minutes > close || left < v.minutes) continue;
@@ -191,7 +232,7 @@ function vacation(p: Plan, r: Result) {
         v.minutes,
         t.covered.includes("Entradas")
           ? 0
-          : (v.price ?? v.estimate ?? 0) * t.travelers,
+          : (v.price ?? v.estimate ?? 0) * ticketCount(t, v.id),
         v.id,
         needsCheck(v, date),
       );
@@ -214,10 +255,16 @@ function vacation(p: Plan, r: Result) {
       add(
         "noche",
         "descanso",
-        (c.id === t.home ? "Descanso en casa" : "Alojamiento y descanso") +
+        (dayKind(t, index + 2) === "flight"
+          ? "Inicio de la última noche"
+          : c.id === t.home
+            ? "Descanso en casa"
+            : "Alojamiento y descanso") +
           " · " +
           c.name,
-        rest,
+        dayKind(t, index + 2) === "flight"
+          ? Math.min(rest, DAY - cursor)
+          : rest,
         lodging[index],
       );
     }
@@ -359,6 +406,31 @@ export function simulate(p: Plan) {
     const calendar = r.route.flatMap((id, i) =>
       Array<string>(r.daysByCity[i]).fill(id),
     );
+    if (p.t.calendar) {
+      const cal = p.t.calendar;
+      if (
+        items.some(
+          (a) => a.kind === "trayecto" && dayKind(p.t, a.day) !== "tourism",
+        )
+      )
+        issues.push("El traslado coincide con un compromiso o con el vuelo.");
+      if (items.some((a) => !a.locked && end(a) > (p.t.days - 1) * DAY))
+        issues.push("Deja libre el día del vuelo de regreso.");
+      if (
+        items.some(
+          (a) =>
+            a.pid &&
+            (place(a.pid).city !== calendar[a.day - 1] ||
+              (dayKind(p.t, a.day) === "work" &&
+                (!cal.freeFrom ||
+                  a.start < cal.freeFrom ||
+                  a.start + a.duration > 1200))),
+        )
+      )
+        issues.push(
+          "Hay una visita fuera de la ciudad o de la tarde disponible.",
+        );
+    }
     for (const id of p.t.visits) {
       if (planned.has(id)) continue;
       const v = place(id);

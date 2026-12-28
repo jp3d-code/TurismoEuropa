@@ -3,6 +3,7 @@ import {
   city,
   clock,
   duration,
+  fmt,
   place,
   time,
   type Plan,
@@ -11,6 +12,7 @@ import { categories } from "../engine/trip";
 import { limit } from "../engine/outing";
 import type { Simulation } from "../engine/schedule";
 import { dailyForecast } from "../engine/spending";
+import { ticketCount } from "../engine/tickets";
 
 function incomplete(p: Plan, sim: Simulation) {
   if (p.mode === "study")
@@ -163,7 +165,7 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
   const budget = study ? limit(p.s) : p.t.budget;
   const byDay = new Map<number, Simulation["items"]>();
   for (const item of sim.items) {
-    if (item.kind === "clase") continue;
+    if (study && item.kind === "clase") continue;
     if (!byDay.has(item.day)) byDay.set(item.day, []);
     byDay.get(item.day)!.push(item);
   }
@@ -287,8 +289,15 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
         v.estimate == null &&
         !p.t.covered.includes("Entradas");
       const conflict = sim.clashes.has(a.id);
+      const count = a.pid ? ticketCount(p.t, a.pid) : 0;
       const title =
-        a.title + (a.pending ? " *" : "") + (conflict ? " · Solapamiento" : "");
+        a.title +
+        (a.pid === "eiffel" ? " (explanada)" : "") +
+        (count
+          ? " · " + count + (count === 1 ? " entrada" : " entradas")
+          : "") +
+        (a.pending ? " *" : "") +
+        (conflict ? " · Solapamiento" : "");
       const lines = wrap(title, 80, 9.5);
       return {
         a,
@@ -597,6 +606,28 @@ export async function budgetPDF(p: Plan, sim: Simulation) {
       coral,
     );
   for (const issue of sim.issues.slice(0, 3)) note(issue, coral);
+  if (!study && p.t.calendar)
+    note(
+      "Último día reservado para el vuelo de regreso. Confirma el horario y el traslado al aeropuerto. El vuelo a Latinoamérica no está incluido.",
+    );
+  for (const item of sim.items) {
+    if (!item.pid) continue;
+    const n = ticketCount(p.t, item.pid);
+    const v = place(item.pid);
+    note(
+      v.name +
+        (v.id === "eiffel" ? " (explanada)" : "") +
+        " · " +
+        n +
+        (n === 1 ? " entrada" : " entradas") +
+        " · " +
+        (v.price == null &&
+        v.estimate == null &&
+        !p.t.covered.includes("Entradas")
+          ? "Precio por confirmar"
+          : fmt(item.price, p)),
+    );
+  }
   if (sim.issues.length > 3)
     note("Consulta el simulador para revisar las demás alertas.", coral);
   if (study && p.s.period === "Mensual")

@@ -1,4 +1,5 @@
 import { openingOn, type Place } from "../data/catalog";
+import { ticketCount } from "./tickets";
 import {
   city,
   place,
@@ -44,8 +45,8 @@ export function outing(p: Plan, items: Place[] = p.t.visits.map(place)) {
   const stops: Stop[] = [],
     pending: string[] = [],
     errors: string[] = [];
-  const charge = (kind: Category, n: number) =>
-    t.covered.includes(kind) ? 0 : n * t.travelers;
+  const charge = (kind: Category, n: number, quantity = t.travelers) =>
+    t.covered.includes(kind) ? 0 : n * quantity;
   let needsTransit = false;
   let now = s.start,
     km = 0,
@@ -166,7 +167,7 @@ export function outing(p: Plan, items: Place[] = p.t.visits.map(place)) {
       pending.push("Reserva de " + v.name);
     const price = v.price ?? v.estimate;
     if (price == null && !t.covered.includes("Entradas")) unknown = true;
-    const cost = charge("Entradas", price ?? 0);
+    const cost = charge("Entradas", price ?? 0, ticketCount(t, v.id));
     add("visita", v.name, v.minutes, cost, v.id);
     costs.Entradas += cost;
     if (!index)

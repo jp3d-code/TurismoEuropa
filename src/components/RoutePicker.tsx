@@ -1,22 +1,44 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Clock3, MapPin, Settings2 } from "lucide-react";
-import { cities, interests as categories, places } from "../data/catalog";
-import { city, clock, duration, fmt, place, withTrip } from "../models/plan";
+import { interests as categories, places } from "../data/catalog";
+import {
+  addDate,
+  city,
+  clock,
+  duration,
+  fmt,
+  place,
+  withTrip,
+} from "../models/plan";
 import { baseForOuting } from "../models/windows";
 import { routeChoices } from "../engine/routes";
 import { budgetLimit } from "../engine/recommendations";
 import { useApp } from "../state/store";
-import { Field, Num, Photo } from "./UI";
-import { Cash } from "./Settings";
+import { Photo } from "./UI";
+import { ClearRoute } from "./ClearRoute";
+import { TravelForm } from "./TravelForm";
+import { RouteMap } from "./RouteMap";
+import {
+  calendarDays,
+  calendarError,
+  emptyCalendar,
+  tourismDays,
+  type TravelCalendar,
+} from "../engine/calendar";
 import { Compare } from "./Planner";
 import { RoutePreferences } from "./RoutePreferences";
 import styles from "./RoutePicker.module.css";
 
 export function RoutePicker() {
+  const [revision, reset] = useState(0);
   const [newTrip, setNewTrip] = useState(false);
   return (
     <RouteOptions
-      key={String(newTrip)}
+      key={String(newTrip) + revision}
+      reset={() => {
+        setNewTrip(false);
+        reset((n) => n + 1);
+      }}
       newTrip={newTrip}
       changeTrip={setNewTrip}
     />
@@ -26,7 +48,9 @@ export function RoutePicker() {
 function RouteOptions({
   newTrip,
   changeTrip,
+  reset,
 }: {
+  reset: () => void;
   newTrip: boolean;
   changeTrip: (value: boolean) => void;
 }) {
@@ -50,17 +74,43 @@ function RouteOptions({
       newTrip
         ? withTrip(
             { ...source, edits: {} },
-            { route: [], visits: [], optional: [] },
+            {
+              route: [],
+              visits: [],
+              optional: [],
+              tickets: undefined,
+              calendar: source.t.calendar
+                ? { ...source.t.calendar, startCity: "", returnCity: "" }
+                : undefined,
+            },
           )
         : source,
     [newTrip, source],
   );
   const short = p.mode === "study";
   const fresh = !short && !p.t.route.length;
-  const [from, setFrom] = useState(
-    () => previous?.from ?? baseForOuting(filters.q, filters.city),
+  const [calendar, changeCalendar] = useState<TravelCalendar>(
+    () =>
+      p.t.calendar ?? {
+        ...emptyCalendar,
+        startCity:
+          p.t.route[0] ||
+          previous?.from ||
+          baseForOuting(filters.q, filters.city),
+        returnCity: p.t.route.at(-1) || "",
+      },
   );
-  const [days, setDays] = useState(p.t.days);
+  const from = calendar.startCity;
+  const [start, setStart] = useState(p.date);
+  const [end, setEnd] = useState(() => addDate(p.date, p.t.days - 1));
+  const [free, setFree] = useState(() =>
+    Math.max(0, tourismDays(p.t.days, calendar)),
+  );
+  const days =
+    start || end
+      ? calendarDays(start, end)
+      : free + calendar.startDays + calendar.endDays + 1;
+  const error = !short && calendarError(days, calendar);
   const [budget, setBudget] = useState(p.t.budget);
   const [travelers, setTravelers] = useState(p.t.travelers);
   const matchesSearch = (s: string) =>
@@ -81,13 +131,26 @@ function RouteOptions({
     return found.length === 1 ? [found[0].id] : [];
   });
   const personal = interests.length > 0 || required.length > 0;
-  const origin = useMemo(
-    () => (fresh ? withTrip(p, { days, budget, travelers }) : p),
-    [p, fresh, days, budget, travelers],
-  );
+  const origin = useMemo(() => {
+    if (short) return p;
+    const first = calendar.startCity,
+      last = calendar.returnCity;
+    const stops = p.t.route.filter((id) => id !== first && id !== last);
+    const route = fresh
+      ? []
+      : [
+          ...(first ? [first] : []),
+          ...stops,
+          ...(last && (last !== first || stops.length) ? [last] : []),
+        ];
+    return withTrip(
+      { ...p, date: start },
+      { days, budget, travelers, calendar, route },
+    );
+  }, [p, short, fresh, days, budget, travelers, start, calendar]);
   const choices = useMemo(
-    () => routeChoices(origin, fresh ? from : "", { interests, required }),
-    [origin, fresh, from, interests, required],
+    () => (error ? [] : routeChoices(origin, from, { interests, required })),
+    [origin, from, interests, required, error],
   );
   const count = choices.length;
   const labels = choices.map((x, i) => ({
@@ -96,22 +159,47 @@ function RouteOptions({
   }));
   function edit() {
     if (short) return open("study");
-    if (fresh && !previous)
-      update({
-        t: {
-          ...p.t,
-          days,
-          travelers,
-          budget,
-          visits: required,
-          route: [
-            ...new Set([
-              ...(from ? [from] : []),
-              ...required.map((id) => place(id).city),
-            ]),
-          ],
-        },
-      });
+    if (!error) {
+      const visits = [...new Set([...p.t.visits, ...required])];
+      const finish = calendar.returnCity;
+      const middle = [
+        ...new Set([...origin.t.route, ...visits.map((id) => place(id).city)]),
+      ].filter((id) => id !== from && id !== finish);
+      const route = [
+        ...(from ? [from] : []),
+        ...middle,
+        ...(finish && (finish !== from || middle.length) ? [finish] : []),
+      ];
+      if (previous) {
+        const activeStops = [...new Set([...active.t.route, ...middle])].filter(
+          (id) => id !== from && id !== finish,
+        );
+        const selectedRoute = [
+          ...(from ? [from] : []),
+          ...activeStops,
+          ...(finish && (finish !== from || activeStops.length)
+            ? [finish]
+            : []),
+        ];
+        update(
+          withTrip(
+            { ...active, date: start },
+            {
+              days,
+              budget,
+              travelers,
+              calendar: {
+                ...calendar,
+                startCity: selectedRoute[0] || "",
+                returnCity: selectedRoute.at(-1) || "",
+              },
+              route: selectedRoute,
+              visits: [...new Set([...active.t.visits, ...visits])],
+            },
+          ),
+        );
+      } else update(withTrip(origin, { visits, route }));
+    }
     set({ page: "Simulador", dialog: null, plannerTab: 0 });
     window.scrollTo({ top: 0 });
   }
@@ -129,47 +217,42 @@ function RouteOptions({
           </button>
         </div>
       )}
-      {fresh ? (
-        <div className={styles.fields}>
-          <Field label="Salida">
-            <select value={from} onChange={(e) => setFrom(e.target.value)}>
-              <option value="">Cualquiera</option>
-              {[...cities]
-                .sort((a, b) => a.name.localeCompare(b.name, "es"))
-                .map((c) => (
-                  <option value={c.id} key={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Num label="Días" value={days} min={1} max={60} onChange={setDays} />
-          <Num
-            label="Viajeros"
-            value={travelers}
-            min={1}
-            max={30}
-            onChange={setTravelers}
-          />
-          <Cash label="Presupuesto" value={budget} onChange={setBudget} />
-        </div>
+      {!short ? (
+        <TravelForm
+          t={origin.t}
+          calendar={calendar}
+          change={(patch) => changeCalendar((c) => ({ ...c, ...patch }))}
+          start={start}
+          end={end}
+          dates={(a, b) => {
+            if (!a && !b && days > 0)
+              setFree(Math.max(0, tourismDays(days, calendar)));
+            setStart(a);
+            setEnd(b);
+          }}
+          free={free}
+          setFree={setFree}
+          setBudget={setBudget}
+          setTravelers={setTravelers}
+        />
       ) : (
         <p className={styles.summary}>
-          {short
-            ? "Desde " +
-              city(p.s.base).name +
-              " · " +
-              clock(p.s.start) +
-              " – " +
-              clock(p.s.end + p.s.nights * 1440)
-            : p.t.days +
-              " días · " +
-              p.t.travelers +
-              (p.t.travelers === 1 ? " viajero" : " viajeros")}
+          Desde {city(p.s.base).name} · {clock(p.s.start)} –{" "}
+          {clock(p.s.end + p.s.nights * 1440)}
           {" · Límite de gasto "}
           {fmt(budgetLimit(p), p)}
         </p>
       )}
+      <div className="row apart">
+        <strong>
+          {count
+            ? count === 1
+              ? "1 ruta disponible"
+              : count + " rutas disponibles"
+            : "Preferencias del recorrido"}
+        </strong>
+        <ClearRoute onClear={reset} draft={error ? undefined : origin} />
+      </div>
       <RoutePreferences
         interests={interests}
         required={required}
@@ -189,7 +272,7 @@ function RouteOptions({
               : "Comparamos el costo y el tiempo de traslado para recomendarte una ruta."}
         </p>
       )}
-      {count < 3 && (
+      {!error && count < 3 && (
         <p className="alert">
           {count === 0
             ? "No hay rutas que encajen con estos límites."
@@ -200,6 +283,7 @@ function RouteOptions({
           imprescindibles.
         </p>
       )}
+      {count > 0 && <RouteMap choices={choices} />}
       <div className={styles.options}>
         {choices.map(
           ({ plan, sim, stops, minutes, modes, cover, visits, matched }, i) => {
@@ -293,7 +377,7 @@ function RouteOptions({
           Estimaciones del grupo. Verifica precios, horarios y reservas. No se
           incluyen vuelos desde Latinoamérica.
         </small>
-        {!newTrip && (
+        {!newTrip && !error && (
           <button className="btn" onClick={edit}>
             <Settings2 />{" "}
             {fresh && !previous ? "Armar mi viaje" : "Ajustar preferencias"}

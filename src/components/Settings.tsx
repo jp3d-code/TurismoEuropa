@@ -13,6 +13,13 @@ import {
 } from "../models/plan";
 import { CitySelect, Field, Num, Pick } from "./UI";
 import { outingWindows } from "../models/windows";
+import {
+  calendarDays,
+  calendarError,
+  emptyCalendar,
+  tourismDays,
+} from "../engine/calendar";
+import { Commitments } from "./Commitments";
 
 export function Cash({
   value,
@@ -226,6 +233,12 @@ export function propose(id: string, pid?: string) {
   const { plan: p, set } = useApp.getState(),
     { t } = p;
   const route = [...t.route];
+  if (
+    route.length === 1 &&
+    t.calendar?.returnCity === route[0] &&
+    route[0] !== id
+  )
+    route.push(route[0]);
   if (!route.includes(id))
     route.splice(route.length > 1 ? route.length - 1 : route.length, 0, id);
   const visits = pid && !t.visits.includes(pid) ? [...t.visits, pid] : t.visits;
@@ -241,17 +254,34 @@ export function Settings() {
     student = p.mode === "study";
   function endDate(end: string) {
     if (!p.date || !end) return;
-    const days =
-      1 + Math.round((Date.parse(end) - Date.parse(p.date)) / 86400000);
+    const days = calendarDays(p.date, end);
     if (student) study({ nights: Math.max(0, Math.min(2, days - 1)) });
-    else trip({ days: Math.max(1, Math.min(60, days)) });
+    else if (!t.calendar || (days >= 2 && days <= 60))
+      trip({ days: Math.max(1, Math.min(60, days)) });
   }
   function endpoint(id: string, last = false) {
     const route = [...t.route];
-    if (last && (!route.length || route.length === 1)) route.push(id);
+    if (last && (!route.length || route.length === 1)) {
+      if (route[0] !== id) route.push(id);
+    } else if (
+      !last &&
+      route.length === 1 &&
+      t.calendar?.returnCity === route[0] &&
+      id !== route[0]
+    )
+      route.unshift(id);
     else route[last ? route.length - 1 : 0] = id;
     trip({
       route,
+      ...(t.calendar || last
+        ? {
+            calendar: {
+              ...(t.calendar ?? emptyCalendar),
+              startCity: route[0] || "",
+              returnCity: route.at(-1) || "",
+            },
+          }
+        : {}),
       visits: t.visits.filter((v) => route.includes(place(v).city)),
     });
   }
@@ -278,7 +308,10 @@ export function Settings() {
             />
             <CitySelect
               label="Retorno desde"
-              value={t.route.length > 1 ? t.route.at(-1)! : ""}
+              value={
+                t.calendar?.returnCity ||
+                (t.route.length > 1 ? t.route.at(-1)! : "")
+              }
               onChange={(id) => id && endpoint(id, true)}
             />
           </div>
@@ -295,28 +328,43 @@ export function Settings() {
           <input
             type="date"
             value={p.date}
-            onChange={(e) => update({ date: e.target.value })}
+            min={
+              t.calendar && p.date ? addDate(p.date, t.days - 60) : undefined
+            }
+            max={t.calendar && p.date ? addDate(p.date, t.days - 2) : undefined}
+            onChange={(e) => {
+              const date = e.target.value;
+              if (!t.calendar || !date || !p.date) return update({ date });
+              const days = calendarDays(date, addDate(p.date, t.days - 1));
+              if (days >= 2 && days <= 60) update({ date, t: { ...t, days } });
+            }}
           />
         </Field>
-        <Field label="Fin">
+        <Field label={t.calendar && !student ? "Vuelo de regreso" : "Fin"}>
           <input
             type="date"
             disabled={!p.date}
-            min={p.date}
+            min={t.calendar && !student ? addDate(p.date, 1) : p.date}
             max={addDate(p.date, student ? 2 : 59)}
             value={addDate(p.date, t.days - 1)}
             onChange={(e) => endDate(e.target.value)}
           />
         </Field>
-        <Num
-          label="Días"
-          min={1}
-          max={student ? 3 : 60}
-          value={t.days}
-          onChange={(days) =>
-            student ? study({ nights: days - 1 }) : trip({ days })
-          }
-        />
+        {t.calendar && !student && p.date ? (
+          <Field label="Días según las fechas">
+            <input readOnly value={t.days} />
+          </Field>
+        ) : (
+          <Num
+            label="Días"
+            min={t.calendar && !student ? 2 : 1}
+            max={student ? 3 : 60}
+            value={t.days}
+            onChange={(days) =>
+              student ? study({ nights: days - 1 }) : trip({ days })
+            }
+          />
+        )}
         <Num
           label="Viajeros"
           value={t.travelers}
@@ -338,6 +386,40 @@ export function Settings() {
           onChange={(currency) => update({ currency })}
         />
       </div>
+      {!student &&
+        (t.calendar ? (
+          <div className="stack">
+            <b>Trabajo, estudios o competencia</b>
+            <div className="pair">
+              <Commitments
+                calendar={t.calendar}
+                change={(patch) =>
+                  trip({ calendar: { ...t.calendar!, ...patch } })
+                }
+              />
+            </div>
+            <small className="tip">
+              {calendarError(t.days, t.calendar) ||
+                tourismDays(t.days, t.calendar) +
+                  " días para turismo y traslados. El último día se reserva para el vuelo de regreso."}
+            </small>
+          </div>
+        ) : (
+          <button
+            className="btn"
+            onClick={() =>
+              trip({
+                calendar: {
+                  ...emptyCalendar,
+                  startCity: t.route[0] || "",
+                  returnCity: t.route.at(-1) || "",
+                },
+              })
+            }
+          >
+            Reservar días de trabajo y regreso
+          </button>
+        ))}
       <Pick
         label="Perfil de ruta"
         value={t.profile}

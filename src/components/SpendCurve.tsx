@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Clock3, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Clock3, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -21,7 +21,7 @@ import {
   dayEnd,
   dayMinutes,
   dayOf,
-  expensesAt,
+  dailySpending,
   expensesKey,
   forecast,
   spendingSeries,
@@ -361,6 +361,145 @@ export function SpendCurve({ sim }: { sim: Simulation }) {
   return <Ledger key={key} storageKey={key} p={p} sim={sim} />;
 }
 
+type DailyReport = ReturnType<typeof dailySpending>;
+
+function DailyLedger({
+  report,
+  cutoff,
+  format,
+}: {
+  report: DailyReport;
+  cutoff: number;
+  format: (cents: number) => string;
+}) {
+  function amounts(
+    {
+      plan,
+      expected,
+      actual,
+      difference,
+    }: DailyReport["days"][number] | DailyReport["totals"],
+    total = false,
+  ) {
+    return (
+      <>
+        <span>
+          <small>{total ? "Plan total" : "Plan del día"}</small>
+          {format(plan)}
+        </span>
+        <span>
+          <small>Previsto al corte</small>
+          {expected === null ? "—" : format(expected)}
+        </span>
+        <span>
+          <small>Gasto real</small>
+          {actual === null ? "—" : format(actual)}
+        </span>
+        <span
+          className={
+            difference === null
+              ? undefined
+              : difference > 0
+                ? styles.over
+                : styles.under
+          }
+        >
+          <small>Diferencia</small>
+          {difference === null
+            ? "—"
+            : (difference > 0 ? "+" : "") + format(difference)}
+        </span>
+      </>
+    );
+  }
+  return (
+    <section className={styles.list} aria-label="Detalle de gastos por día">
+      <div className="row apart">
+        <h3>Detalle de gastos por día</h3>
+        <span className={styles.asOf}>
+          <Clock3 aria-hidden size={15} />
+          {cutoff < 0
+            ? "Antes del viaje"
+            : "Hasta el día " + dayOf(cutoff) + " · " + time(cutoff)}
+        </span>
+      </div>
+      <small>
+        Abre cada día para ver las partidas. La diferencia compara lo registrado
+        con lo previsto hasta la hora elegida. Un guion indica que no hay datos.
+      </small>
+      <div className={styles.columnNames} aria-hidden="true">
+        <span>Día y destino</span>
+        <span>Plan del día</span>
+        <span>Previsto al corte</span>
+        <span>Gasto real</span>
+        <span>Diferencia</span>
+      </div>
+      {report.days.map((row) => (
+        <details key={row.day} className={styles.day}>
+          <summary className={styles.dayRow}>
+            <span>
+              Día {row.day}
+              {row.date && (
+                <time dateTime={row.date}>
+                  {" "}
+                  · {row.date.slice(8, 10)}/{row.date.slice(5, 7)}
+                </time>
+              )}
+              {row.destination && <small>{row.destination}</small>}
+            </span>
+            {amounts(row)}
+            <ChevronDown aria-hidden size={17} />
+          </summary>
+          <div className={styles.detail}>
+            <div>
+              <h4>Plan del día</h4>
+              {row.planned.map((event, i) => (
+                <p key={i}>
+                  <span>
+                    {time(event.minute)} · {event.label}
+                  </span>
+                  <b>{format(event.cents)}</b>
+                </p>
+              ))}
+              {row.unassigned > 0 && (
+                <p>
+                  <span>Reserva y gastos sin horario</span>
+                  <b>{format(row.unassigned)}</b>
+                </p>
+              )}
+              {!row.plan && <small>Sin gastos previstos.</small>}
+            </div>
+            <div>
+              <h4>Gastos hasta el corte</h4>
+              {row.entries.map((item) => (
+                <p key={item.id}>
+                  <span>
+                    {time(item.minute)} · {item.label}
+                  </span>
+                  <b>{format(item.cents)}</b>
+                </p>
+              ))}
+              {!row.entries.length && (
+                <small>
+                  {row.expected === null
+                    ? "Este día es posterior al corte."
+                    : "Sin gastos registrados hasta la hora elegida."}
+                </small>
+              )}
+            </div>
+          </div>
+        </details>
+      ))}
+      <div className={styles.totalRow}>
+        <span>
+          Total del viaje<small>Comparación hasta el corte</small>
+        </span>
+        {amounts(report.totals, true)}
+      </div>
+    </section>
+  );
+}
+
 function Ledger({
   p,
   sim,
@@ -390,7 +529,7 @@ function Ledger({
     };
   }, [storageKey]);
 
-  const { first, last, end, amountAt } = forecast(p, sim);
+  const { first, last, end } = useMemo(() => forecast(p, sim), [p, sim]);
   const current = p.date
     ? tripMinute(p.date, now)
     : Math.max(
@@ -401,10 +540,22 @@ function Ledger({
       );
   const cutoff = Math.max(-1, Math.min(end, manual ?? current));
   const shown = Math.max(0, cutoff);
-  const active = items.filter((x) => x.minute <= cutoff);
-  const actual = expensesAt(active, cutoff);
-  const expected = amountAt(cutoff);
-  const delta = Math.round((actual - expected) * p.rates[p.currency] * 100);
+  const report = useMemo(
+    () => dailySpending(p, sim, items, cutoff),
+    [p, sim, items, cutoff],
+  );
+  const { actual, expected, difference: delta } = report.totals;
+  const formatter = useMemo(
+    () =>
+      new Intl.NumberFormat("es-ES", {
+        style: "currency",
+        currency: p.currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }),
+    [p.currency],
+  );
+  const format = (cents: number) => formatter.format(cents / 100);
   const auto = !!p.date && manual === null;
 
   function commit(rows: Expense[]) {
@@ -495,18 +646,18 @@ function Ledger({
               <i />
               Previsto
             </span>
-            <strong>{fmt(expected, p)}</strong>
+            <strong>{format(expected)}</strong>
           </div>
           <div>
             <span>
               <i />
               Gasto real
             </span>
-            <strong>{active.length ? fmt(actual, p) : "—"}</strong>
+            <strong>{actual === null ? "—" : format(actual)}</strong>
           </div>
           <div>
             <span>
-              {!active.length
+              {delta === null
                 ? "Diferencia"
                 : delta > 0
                   ? "Por encima del plan"
@@ -514,14 +665,16 @@ function Ledger({
                     ? "Por debajo del plan"
                     : "Según el plan"}
             </span>
-            <strong className={delta > 0 ? styles.over : undefined}>
-              {active.length ? fmt(Math.abs(actual - expected), p) : "—"}
+            <strong
+              className={delta !== null && delta > 0 ? styles.over : undefined}
+            >
+              {delta === null ? "—" : format(Math.abs(delta))}
             </strong>
           </div>
         </div>
         <CurveChart p={p} sim={sim} items={items} cutoff={cutoff} />
         <small>
-          {!active.length && (
+          {actual === null && (
             <b>Aún no hay gastos registrados hasta este momento. </b>
           )}
           La previsión cuenta cada actividad al inicio y reparte los gastos sin
@@ -614,6 +767,7 @@ function Ledger({
             ),
           )}
       </div>
+      <DailyLedger cutoff={cutoff} report={report} format={format} />
     </section>
   );
 }
