@@ -1,6 +1,6 @@
 # TurismoEuropa
 
-Guía web en español para responder «¿Qué puedo conocer en Europa con el tiempo y el dinero que tengo?». Funciona sin cuenta, ubicación obligatoria, claves privadas ni APIs de pago. El catálogo local incluye **124 lugares de 40 ciudades en 21 países**, más una fotografía de portada y 124 fotografías de visitas.
+[Abrir TurismoEuropa](https://jp3d-code.github.io/TurismoEuropa/). La guía ayuda a estudiantes y profesionales de Latinoamérica a planificar visitas entre clases, reuniones y competencias en Europa. Funciona sin cuenta, ubicación obligatoria, claves privadas ni APIs de pago. El catálogo local incluye **124 lugares de 40 ciudades en 21 países**, más una fotografía de portada y 124 fotografías de visitas.
 
 ![Portada y primeras recomendaciones de TurismoEuropa](docs/capturas/01-explorar.png)
 
@@ -22,12 +22,19 @@ Abre [localhost:3000](http://localhost:3000). Para elegir otro puerto ejecuta `n
 Abre **Ejemplos y tutorial** con el signo de interrogación de la cabecera o desplázate al final de Explorar. Los parámetros son editables y todos los costos y tiempos de recorrido son **estimaciones de demostración**.
 
 1. **Todavía no conozco Europa**. Elige un interés, abre dos fichas y pulsa Guardar en cada una. Desde Guardados, crea un plan con ambas. La primera y última ciudad establecen los extremos al optimizar. Puedes cambiar el orden con los controles del resumen.
-2. **Tengo una tarde libre en Madrid**. Sal de Atocha a las 15:00. El límite de las 18:00 con 15 minutos reservados permite regresar hasta las 17:45. El paseo a El Retiro ocupa 20 minutos de ida, 75 de visita y 20 de vuelta. El regreso estimado es a las 16:55, con 50 minutos adicionales antes del margen. Campo del Moro permite volver a las 17:19. Ambas visitas a pie tienen entrada libre. Abre Editar límites para cambiar la ciudad, señalar otro punto en el mapa o bloquear una clase. Si eliges Fin de semana revisa también el importe disponible.
-3. **Vacaciones por Europa**. Desde Lima, 15 días para dos viajeros y 4.000 € en total, sin vuelos intercontinentales. Madrid → Barcelona → París → Ámsterdam → Venecia → Roma. La ruta equilibrada da 2.757,80 € antes de añadir visitas de pago. Abre Comparar y selecciona una alternativa para cargarla en el simulador.
+2. **Tengo una tarde libre en Madrid**. Sal de Atocha a las 15:00. El límite de las 18:00 con 15 minutos reservados permite regresar hasta las 17:45. El paseo a El Retiro ocupa 20 minutos de ida, 75 de visita y 20 de vuelta. El regreso estimado es a las 16:55, con 50 minutos adicionales antes del margen. Campo del Moro permite volver a las 17:19. Ambas visitas a pie tienen entrada libre. Abre Editar límites para cambiar la ciudad, señalar otro punto en el mapa o reservar tiempo para una clase o reunión. Si eliges Fin de semana revisa también el importe disponible.
+3. **Tengo días extra después de mi viaje**. Desde Lima, 15 días para dos viajeros y 4.000 € en total, sin vuelos intercontinentales. Madrid → Barcelona → París → Ámsterdam → Venecia → Roma. La ruta equilibrada da 2.757,80 € antes de añadir visitas de pago. Abre Comparar y selecciona una alternativa para cargarla en el simulador.
 
-El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la búsqueda y los filtros. Al pulsar Añadir a mi plan, la comparación permite conservar o modificar la ruta. La agenda presenta el detalle por día, permite editar actividades y avisa de los solapamientos. En una salida corta, los trayectos calculados y las clases se editan desde sus preferencias. Se pueden añadir actividades y quitar visitas. En Presupuesto puedes cambiar la moneda, los tipos de cambio y las partidas adicionales.
+El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la búsqueda y los filtros. Al pulsar Añadir a mi plan, la comparación permite conservar o modificar la ruta. La agenda presenta el detalle por día, permite editar actividades y avisa de los solapamientos. En una salida corta, los trayectos calculados, las clases y las reuniones se editan desde sus preferencias. Se pueden añadir actividades y quitar visitas. En Presupuesto puedes cambiar la moneda, los tipos de cambio y las partidas adicionales.
 
 ![Salidas desde Atocha con límite horario y de gasto](docs/capturas/05-madrid.png)
+
+## Salidas, presupuesto y navegación
+
+- Escribe una ciudad y elige **Una tarde**, **Un día** o **Fin de semana**. Confirma el punto de partida y ajusta presupuesto y fecha. En **Editar límites** puedes cambiar las horas, el margen de regreso y los compromisos.
+- En **Mi itinerario**, abre **Ideas para tu presupuesto** y selecciona un destino. Cada visita se evalúa por separado con el plan actual. El tope de hospedaje es para todo el grupo y reparte el saldo entre las noches previstas. La búsqueda externa en Booking.com incluye destino, número de viajeros y, si corresponde, fechas. Las tarifas y la disponibilidad se comprueban allí.
+- Las fichas muestran precios en la moneda del destino. Las conversiones desde euros usan una tabla fija de referencia del [BCE](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.es.html) del 24 de diciembre de 2026. El itinerario conserva la moneda elegida para el presupuesto. Las estimaciones no son cotizaciones en tiempo real.
+- **Atrás** y **Adelante** del navegador recorren pantallas y fichas. **Volver** regresa a la vista anterior desde el simulador. **Deshacer** y **Rehacer** actúan sobre las modificaciones del plan.
 
 ## Arquitectura
 
@@ -62,16 +69,20 @@ Las pruebas de navegador usan Chrome instalado y arrancan o reutilizan el servid
 
 El navegador conserva hasta 20 versiones y 40 lugares recientes. El historial de deshacer se acota a 40 cambios por sesión. Para borrar el guardado completo, limpia los datos de este sitio en tu navegador. La guía no solicita universidad, expediente, domicilio ni documentos. Puedes marcar una estación o un punto público. La geolocalización solo se solicita al elegirla. La descarga del PDF puede incluir los títulos de actividades que escribas.
 
-El enlace de configuración usa un fragmento codificado, legible por quien lo reciba, sin fechas, coordenadas precisas, bloques de clase, ciudad de origen, actividades personalizadas, gasto mensual consumido, historial ni favoritos. Sí incluye la base pública por ciudad, presupuesto, ventana libre y preferencias. La importación valida tipos, límites e identificadores y requiere cargar la configuración. Para compartir fuera del equipo se necesitará una URL de una instalación accesible al destinatario.
+El enlace de configuración usa un fragmento codificado, legible por quien lo reciba, sin fechas, coordenadas precisas, bloques de clase, ciudad de origen, actividades personalizadas, gasto mensual consumido, historial ni favoritos. Sí incluye la base pública por ciudad, presupuesto, ventana libre y preferencias. La importación valida tipos, límites e identificadores y requiere cargar la configuración. Usa la versión de GitHub Pages si quieres que el enlace funcione en otro dispositivo.
 
-## Despliegue futuro en Vercel
+## Publicación en GitHub Pages
 
-El proyecto se entrega sin despliegue. Cuando la organización decida publicarlo, sigue la [guía oficial de Next.js en Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs).
+La versión pública se sirve desde la raíz de la rama `gh-pages`. En PowerShell, compila para la ruta `/TurismoEuropa/` con estos comandos.
 
-1. Autoriza a Vercel el acceso al repositorio privado `jp3d-code/TurismoEuropa` en el equipo elegido. Revisa visibilidad y acceso de las vistas previas antes de importar.
-2. Importa la raíz con el ajuste de Next.js, Node.js 24, instalación `npm ci`, compilación `npm run build` y salida predeterminada. No requiere variables de entorno. La rama principal es `main`.
-3. Antes de habilitar la publicación, prueba una vista previa protegida. Revisa fichas, recarga local, enlaces compartidos, atribución, calendario y exportaciones. El guardado de localhost no se transfiere automáticamente entre dominios.
-4. Dimensiona la cartografía para el tráfico previsto. Respeta la [política del servicio de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) y selecciona un proveedor o infraestructura propia si hace falta. No precargues el callejero en masa.
+```powershell
+$env:GITHUB_PAGES = "true"
+npm run build
+Remove-Item Env:GITHUB_PAGES
+New-Item -ItemType File -Path out/.nojekyll -Force
+```
+
+Prueba la carpeta `out` bajo el prefijo `/TurismoEuropa/`. Para publicar, actualiza solo los archivos generados de la rama `gh-pages`, incluida la marca `.nojekyll`. Verifica que la página, los créditos y las fotografías carguen desde esa ruta. El guardado de localhost es independiente del guardado en la web pública.
 
 ## Segunda versión
 

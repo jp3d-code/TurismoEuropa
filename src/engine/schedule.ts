@@ -1,4 +1,4 @@
-import { places, openingOn, type Place } from "../data/catalog";
+import { openingOn, type Place } from "../data/catalog";
 import {
   city,
   place,
@@ -21,6 +21,7 @@ export type Activity = Edit & {
   kind: string;
   locked?: boolean;
   pid?: string;
+  cityId?: string;
   pending?: boolean;
 };
 
@@ -56,6 +57,7 @@ function lockedOuting(p: Plan, o: Outing) {
     duration: s.duration,
     kind: s.kind,
     pid: s.pid,
+    cityId: s.cityId,
     locked: true,
   }));
   for (const [i, c] of p.s.classes.entries()) {
@@ -64,7 +66,7 @@ function lockedOuting(p: Plan, o: Outing) {
         id: "clase-" + i,
         day: c.day,
         start: c.start,
-        title: "Clase bloqueada",
+        title: "Clase o reunión",
         price: 0,
         duration: c.end - c.start,
         kind: "clase",
@@ -145,6 +147,7 @@ function vacation(p: Plan, r: Result) {
         kind,
         pid,
         pending,
+        ...(kind === "descanso" && { cityId: c.id }),
       });
       cursor += duration;
     }
@@ -199,22 +202,10 @@ function vacation(p: Plan, r: Result) {
       add("libre1", "libre", "Recorrer " + c.name, 780 - cursor);
       eat();
     }
-    const ideas = places.filter(
-      (v) =>
-        v.city === c.id &&
-        !t.visits.includes(v.id) &&
-        openingOn(v, date) !== null,
-    );
-    const suggestion = ideas[j % ideas.length];
-    const idea = suggestion
-      ? " · " +
-        suggestion.name +
-        (suggestion.price === 0 ? " (visita gratuita)" : " (entrada aparte)")
-      : "";
     add(
       "libre2",
       "libre",
-      "Tiempo libre en " + c.name + idea,
+      "Tiempo libre en " + c.name,
       Math.min(latest - 60, 1200) - cursor,
     );
     add("cen", "comida", "Cena · " + c.name, 60, food[index * 3 + 2]);
@@ -407,7 +398,7 @@ export function simulate(p: Plan) {
     )
   )
     issues.push(
-      "Falta margen entre la actividad adicional y la siguiente clase.",
+      "Falta margen entre la actividad adicional y la siguiente clase o reunión.",
     );
   const budget = study ? limit(p.s) : p.t.budget;
   if (total > budget)

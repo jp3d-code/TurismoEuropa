@@ -38,7 +38,7 @@ export default function Home() {
             <button onClick={() => open("examples")}>
               Ejemplos y tutorial
             </button>
-            <a href="/photos/creditos.html" target="_blank" rel="noreferrer">
+            <a href="./photos/creditos.html" target="_blank" rel="noreferrer">
               Créditos fotográficos
             </a>
             <span>Guardado local · Sin registro</span>

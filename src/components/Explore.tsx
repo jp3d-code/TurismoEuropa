@@ -24,14 +24,17 @@ import {
   Route,
   Volleyball,
   ChevronDown,
+  Globe2,
   Shuffle,
   X,
   Sunset,
   Plane,
-  CalendarClock,
+  Sun,
+  CalendarDays,
   Settings2,
 } from "lucide-react";
 import { places, interests } from "../data/catalog";
+import { outingWindows } from "../models/windows";
 import { useApp, blank, collections } from "../state/store";
 import {
   city,
@@ -63,13 +66,13 @@ const slides = [
   ["eiffel", "París, Francia"],
 ];
 export function Examples() {
-  const { load } = useApp();
+  const { load, detail } = useApp();
   return (
     <div className="examples">
       {[
         "Todavía no conozco Europa",
         "Tengo una tarde libre en Madrid",
-        "Vacaciones por Europa",
+        "Tengo días extra después de mi viaje",
       ].map((txt, i) => {
         const I = [Sparkles, Sunset, Plane][i];
         return (
@@ -91,26 +94,37 @@ export function Examples() {
           </button>
         );
       })}
+      <button
+        onClick={() =>
+          detail(places[Math.floor(Math.random() * places.length)].id)
+        }
+      >
+        <Shuffle />
+        <span>
+          <strong>Aún no sé adónde ir</strong>
+          <small>Ver un lugar al azar</small>
+        </span>
+        <ChevronRight />
+      </button>
     </div>
   );
 }
 function Hero() {
   const [slide, show] = useState(0);
-  const { go, open, filter, filters, detail } = useApp();
+  const { go, set, filter, filters } = useApp();
   return (
     <section className="hero">
       <div className="scenery" key={slide}>
         <Photo id={slides[slide][0]} priority />
       </div>
       <div className="wrap hero-inner">
-        <h1>
-          ¿Qué te gustaría
-          <br />
-          conocer en Europa?
-        </h1>
+        <div className="hero-audience">
+          <Globe2 size={16} /> Para estudiantes y profesionales de Latinoamérica
+        </div>
+        <h1>Aprovecha al máximo tus horas libres en Europa</h1>
         <p>
-          Encuentra lugares para visitar entre clases, durante el fin de semana
-          o en tus vacaciones.
+          Itinerarios inteligentes para tus tardes libres, fines de semana o
+          días extra en un viaje de trabajo o estudios.
         </p>
         <form
           onSubmit={(e) => {
@@ -142,21 +156,23 @@ function Hero() {
             Armar mi viaje
           </button>
         </form>
-        <div className="hero-links">
-          <button
-            onClick={() => {
-              const list = places.slice(0, Math.min(8, places.length));
-              detail(list[Math.floor(Math.random() * list.length)].id);
-            }}
-          >
-            <Shuffle />
-            Aún no sé adónde ir
-          </button>
-          <i />
-          <button onClick={() => open("context")}>
-            <CalendarClock />
-            Tiempo y presupuesto
-          </button>
+        <div
+          className="hero-links"
+          role="group"
+          aria-label="Tiempo y presupuesto"
+        >
+          <span>¿Cuánto tiempo tienes?</span>
+          {outingWindows.map(({ name }, i) => {
+            const Icon = [Sunset, Sun, CalendarDays][i];
+            return (
+              <button
+                key={name}
+                onClick={() => set({ outingPreset: i, dialog: "context" })}
+              >
+                <Icon /> {name}
+              </button>
+            );
+          })}
         </div>
         <div className="caption">
           <MapPin size={16} />
@@ -181,7 +197,7 @@ function StudyTop() {
         <div className="row apart">
           <div>
             <b className="eyebrow">
-              <GraduationCap /> Beca o intercambio
+              <Clock3 /> Salida corta
             </b>
             <h1>
               {s.nights

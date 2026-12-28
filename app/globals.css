@@ -357,9 +357,9 @@ nav small {
   background:
     linear-gradient(
       90deg,
-      #061e3bd4 0%,
-      #092647a6 32%,
-      #08254136 64%,
+      #061e3be8 0%,
+      #092647c2 32%,
+      #08254151 64%,
       #0a213211 90%
     ),
     linear-gradient(0deg, #0c273a40, transparent 45%);
@@ -368,7 +368,21 @@ nav small {
   position: relative;
   padding-block: clamp(38px, 3.6vw, 56px) clamp(34px, 3vw, 48px);
 }
+.hero-audience {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 13px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ddfffa;
+}
+.hero-audience svg {
+  color: #79efe1;
+}
 .hero h1 {
+  max-width: 12.4em;
+  text-wrap: balance;
   font-size: clamp(44px, 4.1vw, 62px);
   font-weight: 800;
   letter-spacing: -0.046em;
@@ -376,7 +390,7 @@ nav small {
 }
 .hero p {
   font-size: clamp(16px, 1.26vw, 19px);
-  max-width: 555px;
+  max-width: 570px;
   line-height: 1.55;
   color: #f5f9ff;
   margin: 16px 0 25px;
@@ -410,7 +424,7 @@ nav small {
 }
 .search .primary {
   height: 100%;
-  background: #0b9f92;
+  background: #087f75;
   border-radius: 10px;
   padding: 0 21px;
   font-size: 15px;
@@ -433,24 +447,32 @@ nav small {
   background: #0c233ecf;
 }
 .hero-links {
-  gap: 19px;
+  gap: 9px;
   margin-top: 20px;
 }
-.hero-links i {
-  height: 15px;
-  width: 1px;
-  background: #ffffff87;
+.hero-links span {
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .hero-links button {
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 550;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 13px;
+  border-radius: 24px;
+  background: #0c294e75;
+  border: 1px solid #ffffff87;
+  backdrop-filter: blur(6px);
 }
 .hero-links button:hover {
-  text-decoration: underline;
+  background: #086c66;
+  border-color: #95f5ec;
 }
 .hero-links svg {
-  width: 17px;
+  width: 16px;
+  height: 16px;
+  color: #92f5eb;
 }
 .caption {
   position: absolute;

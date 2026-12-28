@@ -18,7 +18,8 @@ import {
   MapPin,
 } from "lucide-react";
 import { type Page, useApp } from "../state/store";
-import { city, fmt, type Plan } from "../models/plan";
+import { city } from "../models/plan";
+export { localFee as fee } from "../models/currency";
 import { cities, type Place } from "../data/catalog";
 import photos from "../../public/photos/manifest.json";
 export const Geo = dynamic(() => import("./Geo"), {
@@ -39,7 +40,7 @@ export function Photo({
   const img = (photos as Record<string, { src: string; alt: string }>)[id];
   return img ? (
     <img
-      src={img.src}
+      src={"." + img.src}
       alt={img.alt}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
@@ -115,17 +116,15 @@ export function Header() {
         <div className="head-actions">
           <label className="mode">
             <Mode size={18} />
-            <span>
-              {study ? "Estoy de beca o intercambio" : "Viajo por turismo"}
-            </span>
+            <span>{study ? "Salida corta" : "Viaje de varios días"}</span>
             <ChevronDown size={15} />
             <select
               aria-label="Modalidad de viaje"
               value={p.mode}
               onChange={switchMode}
             >
-              <option value="tour">Viajo por turismo</option>
-              <option value="study">Estoy de beca o intercambio</option>
+              <option value="tour">Viaje de varios días</option>
+              <option value="study">Salida corta</option>
             </select>
           </label>
           <button
@@ -259,14 +258,6 @@ export function Empty({
     </div>
   );
 }
-export const fee = (v: Place, p: Plan) =>
-  v.price === 0
-    ? "Gratis"
-    : v.price != null
-      ? fmt(v.price, p)
-      : v.estimate == null
-        ? "Por confirmar"
-        : "≈ " + fmt(v.estimate, p);
 export function Location({ v }: { v: Place }) {
   const c = city(v.city);
   return (

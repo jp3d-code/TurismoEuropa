@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (err) => {
     throw err;
   });
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 test("Explorar sin cuenta, buscar, filtrar y pasar al mismo mapa", async ({
@@ -125,11 +125,11 @@ test("Madrid con 15 euros, margen, hora de clase y PDF", async ({
       .toString(),
   ).toBe("%PDF");
   await btn(p, "Simulador").click();
-  await p.getByText("Bloques de clase", { exact: false }).click();
+  await p.getByText("Clases y reuniones", { exact: false }).click();
   await p.getByLabel("Desde", { exact: true }).fill("16:00");
-  await btn(p, "Bloquear clase").click();
+  await btn(p, "Reservar horario").click();
   await go(p, "Mi itinerario");
-  await expect(p.locator(".event.clase")).toContainText("Clase bloqueada");
+  await expect(p.locator(".event.clase")).toContainText("Clase o reunión");
   await expect(p.locator(".alert").first()).toBeVisible();
   await go(p, "Explorar");
   await expect(p.locator("[data-place=retiro]")).toHaveCount(0);
@@ -215,7 +215,7 @@ test("Filtros, fecha y moneda, incorporar ciudad, rehacer, restablecer y cargar 
   await p
     .getByRole("combobox", { name: "País", exact: true })
     .selectOption("España");
-  await p.getByRole("combobox", { name: "Entrada (€)" }).selectOption("0");
+  await p.getByRole("combobox", { name: "Entrada (EUR)" }).selectOption("0");
   await btn(p, "Mostrar resultados").click();
   expect(await p.locator("article").count()).toBeGreaterThan(0);
   await expect(p.locator("[data-place=prado]")).toHaveCount(0);
@@ -260,7 +260,7 @@ test("Mapa como punto de salida y filtros combinados sin geolocalización", asyn
   await expect(p.locator(".studyTop")).toContainText("Punto del mapa");
   await btn(p, "Naturaleza").click();
   await btn(p, "Filtros").click();
-  await p.getByRole("combobox", { name: "Entrada (€)" }).selectOption("0");
+  await p.getByRole("combobox", { name: "Entrada (EUR)" }).selectOption("0");
   await p
     .getByRole("combobox", { name: "Tiempo de visita" })
     .selectOption("90");

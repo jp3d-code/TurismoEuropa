@@ -32,6 +32,7 @@ export interface Stop {
   price: number;
   kind: string;
   pid?: string;
+  cityId?: string;
 }
 export function outing(p: Plan, items: Place[] = p.t.visits.map(place)) {
   const { s, t } = p;
@@ -61,7 +62,15 @@ export function outing(p: Plan, items: Place[] = p.t.visits.map(place)) {
     pid?: string,
   ) {
     if (duration > 0)
-      stops.push({ kind, title, start: now, duration, price, pid });
+      stops.push({
+        kind,
+        title,
+        start: now,
+        duration,
+        price,
+        pid,
+        ...(kind === "descanso" && { cityId }),
+      });
     now += duration;
   }
   function local(to: typeof pt, label: string) {
@@ -209,7 +218,7 @@ export function outing(p: Plan, items: Place[] = p.t.visits.map(place)) {
         now + s.margin > c.start + (c.day - 1) * 1440,
     )
   )
-    errors.push("La salida o el margen coincide con una clase bloqueada.");
+    errors.push("La salida o el margen coincide con una clase o reunión.");
   if (unknown) pending.push("Total incompleto");
   if (legs.length || needsTransit)
     pending.push("Horarios y tarifas de transporte");

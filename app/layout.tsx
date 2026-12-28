@@ -4,9 +4,9 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import "./layouts.css";
 export const metadata = {
-  title: "TurismoEuropa · Guía de viajes para estudiantes",
+  title: "TurismoEuropa · Aprovecha tus horas libres en Europa",
   description:
-    "Descubre ciudades y crea planes con el tiempo y el dinero que tienes.",
+    "Organiza visitas entre reuniones, clases y competencias. Itinerarios para estudiantes y profesionales de Latinoamérica que viajan a Europa.",
 };
 export default function RootLayout({
   children,

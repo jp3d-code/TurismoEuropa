@@ -32,6 +32,7 @@ import { exportPDF } from "../services/export";
 import { Empty, Field, Num, demo } from "./UI";
 import { ClockInput, Cash } from "./Settings";
 import { Issues } from "./Planner";
+import { BudgetIdeas } from "./BudgetIdeas";
 export function ActivityForm({ sim }: { sim: Simulation }) {
   const { activityId: id, plan: p, update, open } = useApp();
   const original = sim.items.find((a) => a.id === id);
@@ -176,6 +177,7 @@ export function Timeline({ sim }: { sim: Simulation }) {
         </Empty>
       ) : (
         <>
+          <BudgetIdeas sim={sim} />
           <div className="row apart subline">
             <div className="switch">
               <button aria-pressed={!calendar} onClick={() => view(false)}>

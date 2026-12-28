@@ -478,6 +478,9 @@
     font-size: 12px;
     bottom: 20px;
   }
+  .hero-links span {
+    display: none;
+  }
   .hero-inner {
     padding: 40px 0;
   }
@@ -620,10 +623,11 @@
     height: 54px;
   }
   .hero-links {
-    gap: 10px;
+    gap: 6px;
   }
   .hero-links button {
-    font-size: 13px;
+    font-size: 12px;
+    padding-inline: 10px;
   }
   .caption {
     bottom: 13px;
@@ -740,10 +744,15 @@
     gap: 1px;
   }
   .hero-inner {
-    padding-block: 28px 24px;
+    padding-block: 23px 22px;
+  }
+  .hero-audience {
+    font-size: clamp(10px, 2.85vw, 13px);
+    gap: 5px;
+    margin-bottom: 10px;
   }
   .hero h1 {
-    font-size: clamp(31px, 8.2vw, 42px);
+    font-size: clamp(26px, 7.75vw, 42px);
     line-height: 1.12;
   }
   .hero p {
@@ -757,7 +766,7 @@
     object-position: 62% 55%;
   }
   .scenery::after {
-    background: linear-gradient(90deg, #0a2645d9, #0b26487d 85%);
+    background: linear-gradient(100deg, #071e39e8, #091f418c 95%);
   }
   .hero form {
     display: grid;
@@ -794,11 +803,13 @@
     display: none;
   }
   .hero-links {
-    gap: 9px;
-    margin-top: 15px;
-    justify-content: flex-start;
+    gap: 6px;
+    margin-top: 13px;
   }
   .hero-links button {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 9px 5px;
     font-size: clamp(11px, 3vw, 13px);
     gap: 5px;
   }
@@ -1016,7 +1027,7 @@
     font-size: 12px;
   }
   .hero h1 {
-    font-size: 30px;
+    font-size: clamp(25px, 7.65vw, 30px);
   }
   .caption {
     display: none;

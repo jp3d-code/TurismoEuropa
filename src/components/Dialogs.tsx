@@ -7,16 +7,19 @@ import {
   MapPin,
   LocateFixed,
   Share2,
-  GraduationCap,
+  Clock3,
   Copy,
 } from "lucide-react";
 import { blank, collections, useApp } from "../state/store";
+import { clearSharedLink } from "../state/navigation";
 import { cities } from "../data/catalog";
 import { kmBetween, modes } from "../engine/trip";
-import { city, example, fmt, share } from "../models/plan";
+import { city, example, fmt, share, time } from "../models/plan";
+import { baseForOuting, outingWindows } from "../models/windows";
+import { destinationCurrency, localAmount } from "../models/currency";
 import type { Simulation } from "../engine/schedule";
 import { CitySelect, Field, Geo } from "./UI";
-import { StudySettings } from "./Settings";
+import { Cash, StudySettings } from "./Settings";
 import { Compare } from "./Planner";
 import { Detail, CityCard, Proposal } from "./Details";
 import { ActivityForm } from "./Timeline";
@@ -48,7 +51,7 @@ function Filters() {
             <Field
               label={
                 [
-                  "Entrada (€)",
+                  "Entrada (" + p.currency + ")",
                   "Tiempo de visita",
                   "Distancia desde la base",
                   "Transporte",
@@ -71,7 +74,8 @@ function Filters() {
                     {v === 0
                       ? "Gratis verificado"
                       : typeof v === "number"
-                        ? "Hasta " + v + [" €", " min", " km"][i]
+                        ? "Hasta " +
+                          (i === 0 ? fmt(v, p) : v + ["", " min", " km"][i])
                         : v}
                   </option>
                 ))}
@@ -170,52 +174,64 @@ function Collection() {
   );
 }
 function Context() {
-  const { plan: p, set, go, open } = useApp();
-  const [s, change] = useState(p.s);
+  const { plan: p, other, outingPreset, filters, set, go, open } = useApp();
+  const [base, setBase] = useState(() =>
+    baseForOuting(filters.q, filters.city || p.s.base),
+  );
+  const [preset, setPreset] = useState(outingPreset);
+  const [budget, setBudget] = useState<number | undefined>();
+  const [date, setDate] = useState("");
+  const { hours, cap: suggested } = outingWindows[preset];
+  const cap = budget ?? suggested;
+  const currency = destinationCurrency(base);
+  const hasOuting =
+    other.mode === "study" &&
+    (other.t.visits.length ||
+      other.s.classes.length ||
+      Object.keys(other.edits).length);
   return (
     <div className="stack">
       <p>
-        Elige una base para calcular planes de ida y vuelta. Puedes cambiar
-        estos límites en cualquier momento.
+        Encuentra visitas que te permitan volver a tiempo a tu clase, reunión o
+        competencia. El cálculo incluye la ida y la vuelta.
       </p>
-      <CitySelect
-        label="¿Desde dónde sales?"
-        value={s.base}
-        onChange={(base) => change({ ...s, base })}
-      />
+      <CitySelect label="¿Desde dónde sales?" value={base} onChange={setBase} />
       <Field label="¿Cuánto tiempo tienes?">
-        <select
-          value={s.nights ? 2 : s.end - s.start > 300 ? 1 : 0}
-          onChange={(e) =>
-            change({
-              ...s,
-              ...[
-                { start: 900, end: 1080, nights: 0, meals: 0 },
-                { start: 480, end: 1260, nights: 0, meals: 1 },
-                { start: 480, end: 1320, nights: 1, meals: 3 },
-              ][+e.target.value],
-            })
-          }
-        >
-          <option value={0}>Una tarde · 3 h</option>
-          <option value={1}>Un día</option>
-          <option value={2}>Un fin de semana</option>
+        <select value={preset} onChange={(e) => setPreset(+e.target.value)}>
+          {outingWindows.map(({ name, hours: h }, i) => (
+            <option key={name} value={i}>
+              {name} · {time(h.start)} – {time(h.end)}
+              {h.nights ? " (+1 día)" : ""}
+            </option>
+          ))}
         </select>
       </Field>
-      <Field label="¿Cuánto puedes gastar?">
-        <input
-          type="number"
-          min="0"
-          value={s.cap}
-          onChange={(e) =>
-            change({
-              ...s,
-              cap: Math.max(0, Math.min(10000000, +e.target.value)),
-            })
-          }
-        />
-        <small>Euros para la salida completa</small>
-      </Field>
+      <div className="pair">
+        <Field label="Fecha (opcional)">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </Field>
+        <Cash label="Presupuesto" value={cap} onChange={setBudget} />
+      </div>
+      <small className="muted">
+        {currency && currency.code !== p.currency && (
+          <>
+            En {city(base).name} equivale a unos {localAmount(cap, base, p)}
+            .{" "}
+          </>
+        )}
+        Salida desde {city(base).station} para una persona, con 15 min de
+        margen. Puedes ajustar estos datos en «Editar límites».
+      </small>
+      {!!hasOuting && (
+        <p className="alert">
+          Esta búsqueda reemplazará tu salida corta anterior. Tu viaje de varios
+          días se conserva.
+        </p>
+      )}
       <button
         className="primary"
         onClick={() => {
@@ -224,18 +240,25 @@ function Context() {
             other: p,
             plan: {
               ...q,
-              s: { ...s, point: "Estación", coords: null },
-              t: { ...q.t, days: s.nights + 1, budget: s.cap, home: s.base },
+              currency: p.currency,
+              rates: p.rates,
+              date,
+              s: { ...q.s, ...hours, base, cap },
+              t: { ...q.t, days: hours.nights + 1, budget: cap, home: base },
             },
             past: [],
             future: [],
             filters: blank,
+            guide: -1,
+            focus: "",
           });
           go("Explorar");
         }}
       >
-        <GraduationCap />
-        Ver salidas de estudiante
+        <Clock3 />
+        {hasOuting
+          ? "Reemplazar salida y ver opciones"
+          : "Ver visitas que encajan"}
       </button>
       <button className="btn" onClick={() => open(null)}>
         Seguir explorando
@@ -321,7 +344,7 @@ function Share() {
           onClick={() => {
             update(candidate);
             set({ candidate: null });
-            window.history.replaceState(null, "", location.pathname);
+            clearSharedLink();
             go("Simulador");
           }}
         >
@@ -334,9 +357,9 @@ function Share() {
     <div className="stack">
       <p>
         El enlace incluye ciudades, lugares, límites y preferencias. Excluye la
-        ubicación exacta, clases, fechas, ciudad de origen, historial,
-        actividades personalizadas y favoritos. Quien tenga el enlace podrá leer
-        la configuración.
+        ubicación exacta, clases y reuniones, fechas, ciudad de origen,
+        historial, actividades personalizadas y favoritos. Quien tenga el enlace
+        podrá leer la configuración.
       </p>
       <Field label="Enlace de planificación">
         <input readOnly value={url} onFocus={(e) => e.target.select()} />
@@ -387,7 +410,7 @@ export function Modals({ sim }: { sim: Simulation }) {
       onOpenChange={(v) => {
         if (!v) {
           if (d === "share" && location.hash.startsWith("#viaje=")) {
-            window.history.replaceState(null, "", location.pathname);
+            clearSharedLink();
             set({ candidate: null });
           }
           open(null);

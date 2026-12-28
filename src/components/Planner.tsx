@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   PieChart,
   Pie,
@@ -17,6 +17,7 @@ import {
 } from "recharts";
 import {
   ArrowUp,
+  ArrowLeft,
   ArrowDown,
   GripVertical,
   Trash2,
@@ -316,8 +317,19 @@ function optimized(p: Plan, r: Result): Plan {
   };
 }
 export function Planner({ sim }: { sim: Simulation }) {
-  const { plan: p, go, past, future, undo, open, update, toast } = useApp();
-  const [tab, show] = useState(1);
+  const {
+    plan: p,
+    go,
+    back,
+    past,
+    future,
+    undo,
+    open,
+    update,
+    toast,
+    plannerTab: tab,
+    set,
+  } = useApp();
   const student = p.mode === "study",
     items = useMemo(
       () => (student ? p.t.visits.map(place) : undefined),
@@ -335,17 +347,22 @@ export function Planner({ sim }: { sim: Simulation }) {
     <main className="planner">
       <div className="toolbar row apart">
         <div className="row">
+          <button className="textBtn planner-back" onClick={back}>
+            <ArrowLeft aria-hidden /> Volver
+          </button>
           <h2>Simulador</h2>
           <button
             className="icon"
-            title="Deshacer"
+            aria-label="Deshacer"
+            title="Deshacer el último cambio del plan"
             disabled={!past.length}
             onClick={() => undo()}
           >
             <Undo2 />
           </button>
           <button
-            title="Rehacer"
+            aria-label="Rehacer"
+            title="Rehacer el último cambio del plan"
             disabled={!future.length}
             className="icon"
             onClick={() => undo(true)}
@@ -386,7 +403,11 @@ export function Planner({ sim }: { sim: Simulation }) {
       </div>
       <div className="switch tabs">
         {["Preferencias", "Mapa", "Resumen"].map((v, i) => (
-          <button aria-pressed={tab === i} key={v} onClick={() => show(i)}>
+          <button
+            aria-pressed={tab === i}
+            key={v}
+            onClick={() => set({ plannerTab: i })}
+          >
             {v}
           </button>
         ))}

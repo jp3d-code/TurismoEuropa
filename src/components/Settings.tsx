@@ -12,6 +12,7 @@ import {
   city,
 } from "../models/plan";
 import { CitySelect, Field, Num, Pick } from "./UI";
+import { outingWindows } from "../models/windows";
 
 export function Cash({
   value,
@@ -64,20 +65,9 @@ export function StudySettings() {
   return (
     <div className="stack">
       <div className="switch presets">
-        {["Tarde", "Un día", "Fin de semana"].map((x, i) => (
-          <button
-            key={x}
-            onClick={() =>
-              study(
-                [
-                  { nights: 0, start: 900, end: 1080, meals: 0 },
-                  { nights: 0, start: 480, end: 1260, meals: 1 },
-                  { nights: 1, start: 480, end: 1320, meals: 3 },
-                ][i],
-              )
-            }
-          >
-            {x}
+        {outingWindows.map(({ name, hours }) => (
+          <button key={name} onClick={() => study(hours)}>
+            {name}
           </button>
         ))}
       </div>
@@ -162,7 +152,7 @@ export function StudySettings() {
       </label>
       <details>
         <summary>
-          <LockKeyhole /> Bloques de clase ({s.classes.length})
+          <LockKeyhole /> Clases y reuniones ({s.classes.length})
         </summary>
         <div className="stack">
           {s.classes.map((c, i) => (
@@ -170,7 +160,7 @@ export function StudySettings() {
               Día {c.day} · {time(c.start)} – {time(c.end)}
               <button
                 className="icon"
-                title="Eliminar clase"
+                title="Eliminar compromiso"
                 onClick={() =>
                   study({ classes: s.classes.filter((_, j) => j !== i) })
                 }
@@ -180,7 +170,7 @@ export function StudySettings() {
             </div>
           ))}
           <Num
-            label="Día de clase"
+            label="Día del compromiso"
             value={block.day}
             min={1}
             max={s.nights + 1}
@@ -216,7 +206,7 @@ export function StudySettings() {
               study({ classes: [...s.classes, block] });
             }}
           >
-            <Plus /> Bloquear clase
+            <Plus /> Reservar horario
           </button>
         </div>
       </details>

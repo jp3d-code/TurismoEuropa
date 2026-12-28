@@ -19,13 +19,42 @@ import {
   clock,
   type Plan,
 } from "../models/plan";
+import {
+  destinationCurrency,
+  exchangeSource,
+  localAmount,
+  localFee,
+  localVisitCost,
+} from "../models/currency";
 import { outing, departure, limit, type Outing } from "../engine/outing";
 import { simulate, type Simulation } from "../engine/schedule";
 import { calculate, kmBetween } from "../engine/trip";
-import { Photo, Favorite, Location, fee, demo, photoExists } from "./UI";
+import { Photo, Favorite, Location, demo, photoExists } from "./UI";
 import { propose, removeAt } from "./Settings";
 import { Issues } from "./Planner";
 
+function CurrencyNote({ cityId }: { cityId: string }) {
+  const currency = destinationCurrency(cityId);
+  if (!currency || currency.code === "EUR") return null;
+  const name = new Intl.DisplayNames("es-ES", { type: "currency" }).of(
+    currency.code,
+  );
+  return (
+    <small className="muted">
+      Moneda local · {name} ({currency.code}). Cambio orientativo de 1 € a{" "}
+      {currency.rate.toLocaleString("es-ES", { maximumFractionDigits: 5 })}{" "}
+      {currency.code}.{" "}
+      <a
+        href={exchangeSource.url}
+        target="_blank"
+        rel="noreferrer"
+        style={{ color: "inherit" }}
+      >
+        BCE · {exchangeSource.date}
+      </a>
+    </small>
+  );
+}
 function Breakdown({ o, p }: { o: Outing; p: Plan }) {
   return (
     <section className="tip stack">
@@ -43,7 +72,13 @@ function Breakdown({ o, p }: { o: Outing; p: Plan }) {
           <span>
             {a.title} · {a.duration} min
           </span>
-          {!!a.price && <b>{fmt(a.price, p)}</b>}
+          {!!a.price && (
+            <b>
+              {a.pid
+                ? localVisitCost(place(a.pid), a.price, p)
+                : fmt(a.price, p)}
+            </b>
+          )}
         </div>
       ))}
       <div className="row apart">
@@ -68,18 +103,14 @@ function Breakdown({ o, p }: { o: Outing; p: Plan }) {
     </section>
   );
 }
-function Evidence({ v }: { v: Place }) {
+function Evidence({ v, p }: { v: Place; p: Plan }) {
   return (
     <div className="evidence stack">
       <h3>Acceso y condiciones</h3>
       <p>{v.access}</p>
       <p>
         <b>Tarifa general</b> ·{" "}
-        {v.price === 0
-          ? "Gratis"
-          : v.price != null
-            ? v.price + " €"
-            : "Por confirmar"}
+        {v.price == null ? "Por confirmar" : localFee(v, p, true)}
       </p>
       <p>
         <b>Horario</b> · {v.hours || "Por confirmar"}
@@ -164,9 +195,13 @@ export function Detail() {
           </span>
           <span className="row">
             <Ticket />
-            Entrada · {fee(v, p)}
+            {v.price == null && v.estimate != null
+              ? "Entrada por confirmar"
+              : "Entrada"}{" "}
+            · {localFee(v, p, true)}
           </span>
         </div>
+        <CurrencyNote cityId={v.city} />
         <p>{v.description}</p>
         <b>{v.access}</b>
         {study ? (
@@ -176,14 +211,16 @@ export function Detail() {
             <h3>Desde {start.name}</h3>
             <p>
               {o.transit} min de ida y vuelta{" "}
-              {travel ? "· " + fmt(travel, p) : "a pie"} + {v.minutes} min de
-              visita.
+              {travel ? "· ≈ " + localAmount(travel, v.city, p, true) : "a pie"}{" "}
+              + {v.minutes} min de visita.
             </p>
             <b>
               {o.unknown
                 ? "Costo por confirmar"
-                : (v.price == null ? "Salida estimada · " : "Salida local · ") +
-                  fmt(o.total, p) +
+                : (v.price == null || travel
+                    ? "Salida estimada · "
+                    : "Salida local · ") +
+                  localAmount(o.total, v.city, p, true) +
                   " para " +
                   p.t.travelers +
                   (p.t.travelers === 1 ? " persona" : " personas")}
@@ -225,10 +262,10 @@ export function Detail() {
             Ver en el mapa
           </button>
         </div>
-        <Evidence v={v} />
+        <Evidence v={v} p={p} />
         <a
           className="muted"
-          href={"/photos/creditos.html#" + v.id}
+          href={"./photos/creditos.html#" + v.id}
           target="_blank"
           rel="noreferrer"
         >
@@ -279,8 +316,10 @@ export function CityCard() {
         <h2>{c.name}</h2>
         <p>{c.intro}</p>
         <b>
-          {fmt(c.daily, p)} al día por persona · {c.days} días recomendados
+          ≈ {localAmount(c.daily, id, p, true)} al día por persona · {c.days}{" "}
+          días recomendados
         </b>
+        <CurrencyNote cityId={id} />
         {demo}
         {list.map((v) => (
           <button
@@ -289,7 +328,7 @@ export function CityCard() {
             onClick={() => detail(v.id)}
           >
             {v.name}
-            <span>{fee(v, p)}</span>
+            <span>{localFee(v, p)}</span>
           </button>
         ))}
         <button

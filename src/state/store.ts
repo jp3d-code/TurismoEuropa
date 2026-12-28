@@ -10,6 +10,11 @@ import {
   type Study,
 } from "../models/plan";
 import { type Trip } from "../engine/trip";
+import {
+  bindNavigation,
+  clearSharedLink,
+  returnToPreviousView,
+} from "./navigation";
 import { z } from "zod";
 
 export type Page =
@@ -39,7 +44,7 @@ export type Dialog =
   | "study"
   | "costs";
 export const collections = [
-  "Mi primera vez en Europa",
+  "Lugares para explorar",
   "Gratis cerca de mí",
   "Tengo una tarde libre",
   "Escapadas desde mi ciudad",
@@ -74,6 +79,7 @@ const persisted = z.object({
 type Stored = z.infer<typeof persisted>;
 type State = Stored & {
   page: Page;
+  plannerTab: number;
   dialog: Dialog | null;
   selected: string;
   selectedCity: string;
@@ -86,9 +92,11 @@ type State = Stored & {
   guide: number;
   focus: string;
   activityId: string;
+  outingPreset: number;
   mapKey: number;
   set: (v: Partial<State>) => void;
   go: (page: Page) => void;
+  back: () => void;
   open: (dialog: Dialog | null) => void;
   toast: (msg: string) => void;
   update: (patch: Partial<Plan>) => void;
@@ -111,6 +119,7 @@ export const useApp = create<State>((set, get) => ({
   versions: [],
   ready: false,
   page: "Explorar",
+  plannerTab: 1,
   dialog: null,
   selected: "",
   selectedCity: "",
@@ -122,12 +131,18 @@ export const useApp = create<State>((set, get) => ({
   guide: -1,
   focus: "",
   activityId: "",
+  outingPreset: 0,
   mapKey: 0,
   set,
   go: (page) => {
-    set({ page, dialog: null });
+    set({
+      page,
+      dialog: null,
+      plannerTab: page === get().page ? get().plannerTab : 1,
+    });
     window.scrollTo({ top: 0 });
   },
+  back: () => returnToPreviousView(() => get().go("Explorar")),
   open: (dialog) => set({ dialog }),
   toast: (notice) => {
     clearTimeout(timer);
@@ -223,6 +238,7 @@ export function hydrate() {
         const plan = readShare(location.hash);
         set({ candidate: plan, dialog: "share" });
       } catch {
+        clearSharedLink();
         toast("El enlace no es válido. Se conserva tu plan.");
       }
     }
@@ -240,6 +256,7 @@ export function hydrate() {
   } catch {
     toast("No se pudo recuperar el guardado local.");
   }
+  const unbindNavigation = bindNavigation(useApp);
   load();
   set({ ready: true });
   window.addEventListener("hashchange", load);
@@ -261,6 +278,7 @@ export function hydrate() {
     },
   );
   return () => {
+    unbindNavigation();
     off();
     window.removeEventListener("hashchange", load);
   };
