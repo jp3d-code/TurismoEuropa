@@ -96,7 +96,12 @@ export function TravelForm({
             aria-label="Intercambiar ciudades"
             type="button"
             onClick={() =>
-              change({ startCity: c.returnCity, returnCity: c.startCity })
+              change({
+                startCity: c.returnCity,
+                returnCity: c.startCity,
+                startDays: c.endDays,
+                endDays: c.startDays,
+              })
             }
           >
             <ArrowLeftRight size={16} />

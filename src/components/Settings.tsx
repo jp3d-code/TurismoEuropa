@@ -13,6 +13,8 @@ import {
 } from "../models/plan";
 import { CitySelect, Field, Num, Pick } from "./UI";
 import { outingWindows } from "../models/windows";
+import { planForStops, queryDays } from "../models/trip-query";
+import { addStop, setEndpoint } from "../models/stops";
 import {
   calendarDays,
   calendarError,
@@ -221,7 +223,9 @@ export function StudySettings() {
   );
 }
 export function removeAt(p: Plan, i: number) {
+  if (p.t.calendar && (i === 0 || i === p.t.route.length - 1)) return p.t;
   const route = p.t.route.filter((_, j) => j !== i);
+  if (route.length === 2 && route[0] === route[1]) route.pop();
   return {
     ...p.t,
     route,
@@ -229,23 +233,30 @@ export function removeAt(p: Plan, i: number) {
     optional: p.t.optional.filter((id) => route.includes(id)),
   };
 }
+export function proposalBase() {
+  const { plan, tripQuery, page } = useApp.getState();
+  if (plan.t.route.length && page !== "Explorar" && page !== "Mapa")
+    return plan;
+  return planForStops(plan, tripQuery);
+}
 export function propose(id: string, pid?: string) {
-  const { plan: p, set } = useApp.getState(),
-    { t } = p;
-  const route = [...t.route];
+  const { tripQuery, plan, page, toast } = useApp.getState();
   if (
-    route.length === 1 &&
-    t.calendar?.returnCity === route[0] &&
-    route[0] !== id
-  )
-    route.push(route[0]);
-  if (!route.includes(id))
-    route.splice(route.length > 1 ? route.length - 1 : route.length, 0, id);
-  const visits = pid && !t.visits.includes(pid) ? [...t.visits, pid] : t.visits;
-  set({
+    plan.mode === "tour" &&
+    tripQuery &&
+    (page === "Explorar" || page === "Mapa" || !plan.t.route.length)
+  ) {
+    const days = queryDays(tripQuery);
+    if (days < 2 || days > 60)
+      return toast(
+        "Revisa las fechas o la duración del viaje antes de añadir una parada.",
+      );
+  }
+  const p = proposalBase();
+  useApp.getState().set({
     dialog: "proposal",
     selectedCity: id,
-    candidate: { ...p, t: { ...t, route, visits } },
+    candidate: { ...p, t: addStop(p.t, id, pid) },
   });
 }
 export function Settings() {
@@ -258,32 +269,6 @@ export function Settings() {
     if (student) study({ nights: Math.max(0, Math.min(2, days - 1)) });
     else if (!t.calendar || (days >= 2 && days <= 60))
       trip({ days: Math.max(1, Math.min(60, days)) });
-  }
-  function endpoint(id: string, last = false) {
-    const route = [...t.route];
-    if (last && (!route.length || route.length === 1)) {
-      if (route[0] !== id) route.push(id);
-    } else if (
-      !last &&
-      route.length === 1 &&
-      t.calendar?.returnCity === route[0] &&
-      id !== route[0]
-    )
-      route.unshift(id);
-    else route[last ? route.length - 1 : 0] = id;
-    trip({
-      route,
-      ...(t.calendar || last
-        ? {
-            calendar: {
-              ...(t.calendar ?? emptyCalendar),
-              startCity: route[0] || "",
-              returnCity: route.at(-1) || "",
-            },
-          }
-        : {}),
-      visits: t.visits.filter((v) => route.includes(place(v).city)),
-    });
   }
   return (
     <div className="stack">
@@ -303,16 +288,16 @@ export function Settings() {
           <div className="pair">
             <CitySelect
               label="Llegada a Europa"
-              value={t.route[0] || ""}
-              onChange={(id) => id && endpoint(id)}
+              value={t.calendar?.startCity ?? t.route[0] ?? ""}
+              onChange={(id) => id && trip(setEndpoint(t, id, false))}
             />
             <CitySelect
               label="Retorno desde"
               value={
-                t.calendar?.returnCity ||
+                t.calendar?.returnCity ??
                 (t.route.length > 1 ? t.route.at(-1)! : "")
               }
-              onChange={(id) => id && endpoint(id, true)}
+              onChange={(id) => id && trip(setEndpoint(t, id, true))}
             />
           </div>
           <CitySelect

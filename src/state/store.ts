@@ -10,6 +10,7 @@ import {
   type Study,
 } from "../models/plan";
 import { type Trip } from "../engine/trip";
+import { querySchema } from "../models/trip-query";
 import {
   bindNavigation,
   clearSharedLink,
@@ -71,6 +72,7 @@ type Filters = typeof blank;
 const persisted = z.object({
   plan: schema,
   other: schema,
+  tripQuery: querySchema.nullable().default(null).catch(null),
   saved: z.array(z.string()).max(200),
   history: z.array(z.string()).max(40),
   dark: z.boolean(),
@@ -79,18 +81,8 @@ const persisted = z.object({
     .max(20),
 });
 type Stored = z.infer<typeof persisted>;
-// La búsqueda de portada no modifica el itinerario hasta elegir una ruta.
-export type TripQuery = {
-  plan: Plan;
-  startCity: string;
-  returnCity: string;
-  start: string;
-  end: string;
-  travelers: number;
-};
 type State = Stored & {
   page: Page;
-  tripQuery: TripQuery | null;
   routeSearch: {
     origin: Plan;
     selected: Plan;
@@ -173,7 +165,7 @@ export const useApp = create<State>((set, get) => ({
   update: (patch) =>
     set((v) => ({
       plan: { ...v.plan, ...patch },
-      tripQuery: null,
+      tripQuery: v.plan.mode === "tour" ? null : v.tripQuery,
       past: [...v.past.slice(-39), v.plan],
       future: [],
     })),
@@ -246,6 +238,7 @@ export const useApp = create<State>((set, get) => ({
     if (src.length)
       set({
         plan: src[src.length - 1],
+        tripQuery: plan.mode === "tour" ? null : get().tripQuery,
         past: redo ? [...past, plan] : past.slice(0, -1),
         future: redo ? future.slice(0, -1) : [...future, plan],
       });
@@ -284,12 +277,20 @@ export function hydrate() {
   window.addEventListener("hashchange", load);
   let failed = false;
   const off = useApp.subscribe(
-    ({ plan, other, saved, history, dark, versions }) => {
+    ({ plan, other, tripQuery, saved, history, dark, versions }) => {
       if (failed) return;
       try {
         localStorage.setItem(
           key,
-          JSON.stringify({ plan, other, saved, history, dark, versions }),
+          JSON.stringify({
+            plan,
+            other,
+            tripQuery,
+            saved,
+            history,
+            dark,
+            versions,
+          }),
         );
       } catch {
         failed = true;

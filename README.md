@@ -31,7 +31,9 @@ El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la b�
 
 ## Rutas y entregables del viaje
 
-En **Explorar**, con la modalidad **Viaje de varios días**, elige la ciudad de inicio y la ciudad europea desde donde sale el vuelo a Latinoamérica. Puedes intercambiarlas o elegir la misma para un circuito. Indica las fechas y el número de viajeros (uno por defecto) y pulsa **Ver 3 rutas**. Si aún desconoces las fechas, deja ambas en blanco para buscar por duración. Si dejas una ciudad sin seleccionar, revisa la que propone cada ruta.
+En **Explorar**, con la modalidad **Viaje de varios días**, elige la ciudad de inicio y la ciudad europea desde donde sale el vuelo a Latinoamérica. En la portada indica las fechas, los días con compromisos en cada ciudad y el número de viajeros (uno por defecto). Si intercambias las ciudades, los días reservados se intercambian con ellas. También puedes elegir la misma ciudad para un circuito. Si aún desconoces las fechas, deja ambas en blanco para buscar por duración.
+
+Pulsa **Ver 3 rutas** y usa **Paradas intermedias** para incluir otra ciudad sin cambiar el inicio ni el regreso. Para elegir una visita concreta usa **Lugares imprescindibles**. Al cerrar el selector, volver o recargar la página, el mismo navegador conserva la búsqueda, incluidos los días reservados, las paradas y las visitas elegidas. Si dejas una ciudad sin seleccionar, revisa la que propone cada ruta.
 
 Si el presupuesto del grupo impide mostrar rutas, puedes probar el importe sugerido. La comparación respeta las ciudades, las fechas y los lugares imprescindibles. El plan actual se conserva hasta que elijas una ruta.
 

@@ -36,6 +36,7 @@ import {
 import { places, interests } from "../data/catalog";
 import { ClearRoute } from "./ClearRoute";
 import { TripSearch } from "./TripSearch";
+import { planForStops, withEndpoints } from "../models/trip-query";
 import { outingWindows } from "../models/windows";
 import { useApp, blank, collections } from "../state/store";
 import {
@@ -113,7 +114,7 @@ export function Examples() {
 }
 function Hero() {
   const [slide, show] = useState(0);
-  const { go, set } = useApp();
+  const { go, set, plan, tripQuery, update } = useApp();
   return (
     <section className="hero">
       <div className="scenery" key={slide}>
@@ -146,7 +147,19 @@ function Hero() {
               </button>
             );
           })}
-          <button className="custom-trip" onClick={() => go("Simulador")}>
+          <button
+            className="custom-trip"
+            onClick={() => {
+              const draft = planForStops(plan, tripQuery);
+              if (
+                !plan.t.route.length &&
+                !plan.t.visits.length &&
+                draft !== plan
+              )
+                update(draft);
+              go("Simulador");
+            }}
+          >
             <Settings2 /> Abrir simulador
           </button>
         </div>
@@ -279,6 +292,7 @@ export function Explore() {
     filters: f,
     open,
     plan: p,
+    tripQuery,
     go,
     set,
     guide,
@@ -318,20 +332,18 @@ export function Explore() {
   const reset = () => filter(blank);
   function startSaved() {
     const ids = Array.from(new Set(saved.map((id) => place(id).city)));
+    const base = planForStops(p, tripQuery);
     const t = {
-      ...p.t,
+      ...base.t,
       visits: saved,
-      route: ids,
+      route: base.t.calendar
+        ? withEndpoints([...base.t.route, ...ids], base.t.calendar)
+        : ids,
       tickets: undefined,
-      calendar: p.t.calendar && {
-        ...p.t.calendar,
-        startCity: ids[0] || "",
-        returnCity: ids.at(-1) || "",
-      },
     };
     if (study) set({ candidate: { ...p, t }, dialog: "proposal" });
     else {
-      update({ t });
+      update({ date: base.date, t });
       set({ guide: -1 });
       go("Mi itinerario");
     }

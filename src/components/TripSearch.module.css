@@ -171,6 +171,72 @@
 .actions button:hover {
   background: #005f57;
 }
+.commitments {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px clamp(18px, 3vw, 54px);
+  margin: 6px 10px 0;
+  padding: 12px 5px 4px;
+  border-top: 1px solid var(--line);
+}
+.commitments strong,
+.counter,
+.counter > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.commitments strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.commitments svg,
+.counter button {
+  color: var(--brand);
+}
+.counter label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.counter > div {
+  gap: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+}
+.counter button,
+.counter input {
+  width: 36px;
+  height: 34px;
+  border-radius: 9px;
+  text-align: center;
+}
+.counter button {
+  display: grid;
+  place-items: center;
+}
+.counter button svg {
+  width: 16px;
+  height: 16px;
+}
+.counter button:hover:enabled {
+  background: var(--tint);
+}
+.counter input {
+  appearance: textfield;
+  font-weight: 650;
+  font-size: 16px;
+  min-width: 0;
+}
+.counter input::-webkit-inner-spin-button,
+.counter input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
 .info,
 .info button {
   display: flex;
@@ -217,6 +283,19 @@
   }
 }
 @media (max-width: 1020px) {
+  .commitments {
+    grid-row: 3;
+    justify-content: space-between;
+    margin: 0;
+    gap: 10px;
+  }
+  .counter {
+    gap: 6px;
+  }
+  .counter button,
+  .counter input {
+    width: 32px;
+  }
   .bar {
     grid-template-columns: 1fr 1fr;
     padding: 12px;
@@ -245,6 +324,36 @@
   }
 }
 @media (max-width: 750px) {
+  .commitments {
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+    border: none;
+    padding: 3px 0 4px;
+  }
+  .commitments strong {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .counter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .counter label {
+    font-size: 12px;
+    text-align: center;
+  }
+  .counter > div {
+    justify-content: space-between;
+  }
+  .counter button,
+  .counter input {
+    width: 33.33%;
+    height: 38px;
+  }
   .bar {
     grid-template-columns: minmax(0, 1fr);
     max-width: 560px;

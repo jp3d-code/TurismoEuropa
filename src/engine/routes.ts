@@ -93,6 +93,10 @@ function routesFor(
   const end = calendar?.returnCity;
   if (route.length || end) {
     let base = anchors.reduce(insert, route);
+    // Una estancia en la propia ciudad del vuelo se convierte en circuito
+    // al añadir la primera visita fuera de ella.
+    if (route.length === 1 && route[0] === end && base.length > 1)
+      base = [...base, end];
     if (!route.length && end) {
       const middle = unique(anchors).filter((id) => id !== end && id !== from);
       const start = from || middle.shift() || end;

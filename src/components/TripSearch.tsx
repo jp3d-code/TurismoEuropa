@@ -2,17 +2,25 @@ import { useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
+  BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
+  Minus,
   PlaneLanding,
   PlaneTakeoff,
+  Plus,
   UsersRound,
   X,
 } from "lucide-react";
-import { calendarDays, emptyCalendar, tourismDays } from "../engine/calendar";
+import { calendarError, tourismDays } from "../engine/calendar";
 import { addDate, city } from "../models/plan";
-import { baseForOuting } from "../models/windows";
-import { useApp, type TripQuery } from "../state/store";
+import {
+  middleStops,
+  queryDays,
+  queryFromPlan,
+  type TripQuery,
+} from "../models/trip-query";
+import { useApp } from "../state/store";
 import { CityOptions } from "./UI";
 import s from "./TripSearch.module.css";
 
@@ -79,29 +87,75 @@ function TripDate({
   );
 }
 
+function WorkDays({
+  atStart,
+  id,
+  value,
+  change,
+}: {
+  atStart?: boolean;
+  id: string;
+  value: number;
+  change: (n: number) => void;
+}) {
+  const stage = atStart ? "inicio" : "regreso";
+  const label = "Días en la ciudad de " + stage;
+  return (
+    <div className={s.counter}>
+      <label htmlFor={"days-" + stage}>
+        {id
+          ? "Días en " + city(id).name
+          : atStart
+            ? "Días al inicio"
+            : "Días al regreso"}
+      </label>
+      <div>
+        <button
+          type="button"
+          aria-label={"Restar un día al " + stage}
+          disabled={!value}
+          onClick={() => change(value - 1)}
+        >
+          <Minus />
+        </button>
+        <input
+          type="number"
+          id={"days-" + stage}
+          aria-label={label}
+          min={0}
+          max={59}
+          value={value}
+          inputMode="numeric"
+          onFocus={(e) => e.target.select()}
+          onChange={(e) =>
+            change(
+              Math.min(59, Math.max(0, Math.round(Number(e.target.value)))),
+            )
+          }
+        />
+        <button
+          type="button"
+          aria-label={"Añadir un día al " + stage}
+          disabled={value >= 59}
+          onClick={() => change(value + 1)}
+        >
+          <Plus />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function TripSearch() {
-  const { plan, tripQuery, filters, set } = useApp();
-  const { t } = plan;
-  const query =
-    tripQuery?.plan === plan
-      ? tripQuery
-      : {
-          plan,
-          startCity:
-            t.calendar?.startCity ??
-            t.route[0] ??
-            baseForOuting(filters.q, filters.city),
-          returnCity: t.calendar?.returnCity ?? t.route.at(-1) ?? "",
-          start: plan.date,
-          end: addDate(plan.date, t.days - 1),
-          travelers: t.travelers,
-        };
-  const { startCity, returnCity, start, end, travelers } = query;
+  const { plan, tripQuery, set } = useApp();
+  const query = tripQuery ?? queryFromPlan(plan);
+  const { startCity, returnCity, start, end, travelers, startDays, endDays } =
+    query;
   const [submitted, submit] = useState(false);
-  const days = calendarDays(start, end);
-  const calendar = t.calendar ?? emptyCalendar;
-  const free = tourismDays(days, calendar);
-  const work = calendar.startDays + calendar.endDays;
+  const days = queryDays(query);
+  const free = tourismDays(days, query);
+  const work = startDays + endDays;
+  const stops = middleStops(plan, query);
   const incomplete = !!start !== !!end;
   let error = "";
   if (submitted && incomplete)
@@ -109,7 +163,8 @@ export function TripSearch() {
   else if (start && end && days < 2)
     error = "El regreso debe ser posterior a la llegada.";
   else if (days > 60) error = "Elige un viaje de hasta 60 días.";
-  function change(patch: Partial<Omit<TripQuery, "plan">>) {
+  else if (start && end) error = calendarError(days, query);
+  function change(patch: Partial<TripQuery>) {
     set({ tripQuery: { ...query, ...patch } });
   }
   return (
@@ -136,7 +191,12 @@ export function TripSearch() {
             aria-label="Intercambiar ciudades"
             className={s.swap}
             onClick={() =>
-              change({ startCity: returnCity, returnCity: startCity })
+              change({
+                startCity: returnCity,
+                returnCity: startCity,
+                startDays: endDays,
+                endDays: startDays,
+              })
             }
           >
             <ArrowLeftRight />
@@ -157,6 +217,27 @@ export function TripSearch() {
             value={end}
             min={start ? addDate(start, 1) : undefined}
             change={(end) => change({ end })}
+          />
+        </div>
+        <div
+          className={s.commitments}
+          role="group"
+          aria-label="Días con compromisos"
+        >
+          <strong>
+            <BriefcaseBusiness />
+            Trabajo, estudios o competencia
+          </strong>
+          <WorkDays
+            atStart
+            id={startCity !== returnCity ? startCity : ""}
+            value={startDays}
+            change={(startDays) => change({ startDays })}
+          />
+          <WorkDays
+            id={startCity !== returnCity ? returnCity : ""}
+            value={endDays}
+            change={(endDays) => change({ endDays })}
           />
         </div>
         <div className={s.actions}>
@@ -183,17 +264,33 @@ export function TripSearch() {
           </button>
         </div>
       </div>
-      {(start || end) && (
+      {(start || end || work > 0 || !!error || stops.length > 0) && (
         <div className={s.info}>
+          {stops.length > 0 && (
+            <strong>
+              Paradas · {stops.map((id) => city(id).name).join(" · ")}
+            </strong>
+          )}
           <span role={error ? "alert" : "status"}>
             {error ||
               (incomplete
                 ? "Selecciona la otra fecha para calcular tus días disponibles."
                 : availability(free, work))}
           </span>
-          <button type="button" onClick={() => change({ start: "", end: "" })}>
-            <X /> Borrar fechas
-          </button>
+          {(start || end) && (
+            <button
+              type="button"
+              onClick={() =>
+                change({
+                  start: "",
+                  end: "",
+                  free: days > 0 && !error ? Math.max(0, free) : query.free,
+                })
+              }
+            >
+              <X /> Borrar fechas
+            </button>
+          )}
         </div>
       )}
     </form>

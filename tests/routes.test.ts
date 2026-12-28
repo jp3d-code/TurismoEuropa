@@ -3,6 +3,35 @@ import assert from "node:assert/strict";
 import { example, withTrip } from "../src/models/plan";
 import { routeChoices } from "../src/engine/routes";
 import { simulate } from "../src/engine/schedule";
+import { emptyCalendar } from "../src/engine/calendar";
+import { calculate } from "../src/engine/trip";
+
+test("Una visita en otra ciudad conserva la salida y el vuelo, también si coinciden", () => {
+  for (const returnCity of ["paris", "barcelona"]) {
+    const calendar = { ...emptyCalendar, startCity: "barcelona", returnCity };
+    const route =
+      returnCity === "paris" ? ["barcelona", "paris"] : ["barcelona"];
+    const plan = withTrip(example(0), {
+      route,
+      calendar,
+      days: 10,
+      budget: 2500,
+    });
+    const options = routeChoices(plan, "", {
+      required: ["coliseo"],
+      interests: [],
+    });
+    assert.equal(options.length, 3);
+    for (const option of options) {
+      assert.ok(option.visits.includes("coliseo"));
+      for (const result of [option.sim.r, calculate(option.plan.t, true)]) {
+        assert.equal(result.route[0], "barcelona");
+        assert.equal(result.route.at(-1), returnCity);
+        assert.ok(result.route.slice(1, -1).includes("roma"));
+      }
+    }
+  }
+});
 
 test("Las tres rutas del ejemplo mantienen extremos y destinos con recorridos distintos", () => {
   const p = example(2);

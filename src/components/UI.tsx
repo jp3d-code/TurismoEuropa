@@ -227,12 +227,14 @@ const sortedCities = [...cities].sort((a, b) =>
   a.name.localeCompare(b.name, "es"),
 );
 
-export function CityOptions() {
-  return sortedCities.map((c) => (
-    <option key={c.id} value={c.id}>
-      {c.name}
-    </option>
-  ));
+export function CityOptions({ except = [] }: { except?: string[] }) {
+  return sortedCities
+    .filter((c) => !except.includes(c.id))
+    .map((c) => (
+      <option key={c.id} value={c.id}>
+        {c.name}
+      </option>
+    ));
 }
 
 export function CitySelect({

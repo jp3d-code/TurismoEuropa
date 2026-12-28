@@ -30,7 +30,8 @@ import { outing, departure, limit, type Outing } from "../engine/outing";
 import { simulate, type Simulation } from "../engine/schedule";
 import { calculate, kmBetween } from "../engine/trip";
 import { Photo, Favorite, Location, demo, photoExists } from "./UI";
-import { propose, removeAt } from "./Settings";
+import { addStop } from "../models/stops";
+import { proposalBase, propose, removeAt } from "./Settings";
 import { Issues } from "./Planner";
 
 function CurrencyNote({ cityId }: { cityId: string }) {
@@ -346,6 +347,12 @@ export function CityCard() {
               <Plus />
               Añadir a mi plan
             </button>
+          ) : p.t.calendar &&
+            (index === 0 || index === p.t.route.length - 1) ? (
+            <small>
+              Puedes cambiar la ciudad de inicio y la de regreso en el
+              simulador.
+            </small>
           ) : (
             <button
               className="btn"
@@ -377,10 +384,17 @@ export function Proposal({ sim }: { sim: Simulation }) {
     next = simulate(candidate),
     o = next.o;
   const visits = candidate.t.visits.filter((x) => !p.t.visits.includes(x));
-  const dest = candidate.t.route.find((x) => !p.t.route.includes(x));
+  const dest =
+    candidate.t.route.includes(id) && !p.t.route.includes(id)
+      ? id
+      : candidate.t.route.find((x) => !p.t.route.includes(x));
   const rows = [
     ["Costo total", fmt(sim.total, p), fmt(next.total, p)],
-    ["Saldo", fmt(p.t.budget - sim.total, p), fmt(p.t.budget - next.total, p)],
+    [
+      "Saldo",
+      fmt(p.t.budget - sim.total, p),
+      fmt(candidate.t.budget - next.total, candidate),
+    ],
     [
       "Transporte",
       duration(sim.r.travelHours * 60),
@@ -428,13 +442,12 @@ export function Proposal({ sim }: { sim: Simulation }) {
       go("Explorar");
       return;
     }
-    const base = city(p.t.route.at(0) || id);
+    const { t } = proposalBase();
+    const base = city(t.route[0] || id);
     const options = [...new Set(places.map((v) => v.city))]
-      .filter((k) => k !== id && !p.t.route.includes(k))
+      .filter((k) => k !== id && !t.route.includes(k))
       .sort((a, b) => kmBetween(city(a), base) - kmBetween(city(b), base));
-    const best = options.find(
-      (k) => calculate({ ...p.t, route: [...p.t.route, k] }).feasible,
-    );
+    const best = options.find((k) => calculate(addStop(t, k)).feasible);
     if (best) propose(best);
     else {
       open(null);
