@@ -31,7 +31,9 @@ El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la b�
 
 ## Rutas y entregables del viaje
 
-Pulsa **Ver 3 rutas** en Explorar. Selecciona la ciudad de inicio y la ciudad europea desde donde sale el vuelo a Latinoamérica. Puedes invertirlas o elegir la misma para un circuito. Si dejas una ciudad en **Según la ruta**, comprueba el extremo propuesto antes de elegir.
+En **Explorar**, con la modalidad **Viaje de varios días**, elige la ciudad de inicio y la ciudad europea desde donde sale el vuelo a Latinoamérica. Puedes intercambiarlas o elegir la misma para un circuito. Indica las fechas y el número de viajeros (uno por defecto) y pulsa **Ver 3 rutas**. Si aún desconoces las fechas, deja ambas en blanco para buscar por duración. Si dejas una ciudad sin seleccionar, revisa la que propone cada ruta.
+
+Si el presupuesto del grupo impide mostrar rutas, puedes probar el importe sugerido. La comparación respeta las ciudades, las fechas y los lugares imprescindibles. El plan actual se conserva hasta que elijas una ruta.
 
 Indica los días completos de turismo y traslados, o introduce la fecha de llegada y la del vuelo. El calendario incluye ambas fechas. Resta los compromisos de trabajo, estudios o competencia al principio y al final y reserva el último día para volar. Por ejemplo, del 6 al 15 de abril hay diez días. Si reservas dos días en cada extremo, quedan cinco días de turismo y traslados. En los días de compromisos puedes habilitar visitas locales entre la hora elegida y las 20:00, o seleccionar **Sin salidas**.
 
@@ -41,7 +43,7 @@ Marca tus intereses y añade los lugares imprescindibles. El selector muestra pr
 
 En **Ver rutas en el mapa** compara las opciones por color o resalta una para ver sus paradas. Los trazos son orientativos. En **Mapa** alterna entre **Mi recorrido** y **Lugares**. Si hay menos de tres propuestas viables, ajusta los límites. **Limpiar recorrido** quita las paradas y actividades tras confirmar, y conserva favoritos, fechas, presupuesto y gastos guardados. El simulador permite deshacer el cambio.
 
-Al elegir una ruta puedes ajustar **Entradas por visita** en **Presupuesto**. De forma predeterminada se cuenta una entrada por viajero. Puedes cambiar cada cantidad sin modificar los importes de alojamiento y transporte del grupo. En **Mi itinerario** y **Presupuesto** encontrarás cuatro opciones.
+Al elegir una ruta, abre **Ajustar entradas por visita** en **Mi itinerario** o edita las cantidades en **Presupuesto**. De forma predeterminada se cuenta una entrada por viajero. Puedes cambiar cada cantidad sin modificar los importes de alojamiento y transporte del grupo. En **Mi itinerario** y **Presupuesto** encontrarás cuatro opciones.
 
 - **Cronograma PDF** con actividades, horas y costos por día.
 - **Diagrama de Gantt** con el viaje por etapas y el detalle por horas del día seleccionado.

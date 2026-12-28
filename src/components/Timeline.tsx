@@ -36,6 +36,7 @@ import { BudgetIdeas } from "./BudgetIdeas";
 import { ticketCount } from "../engine/tickets";
 import { ClearRoute } from "./ClearRoute";
 import { TravelSummary } from "./TravelForm";
+import { TicketQuantities } from "./TicketQuantities";
 export function ActivityForm({ sim }: { sim: Simulation }) {
   const { activityId: id, plan: p, update, open } = useApp();
   const original = sim.items.find((a) => a.id === id);
@@ -182,6 +183,7 @@ export function Timeline({ sim }: { sim: Simulation }) {
         </Empty>
       ) : (
         <>
+          <TicketQuantities sim={sim} collapsible />
           <Deliverables sim={sim} />
           {!student && t.calendar && <TravelSummary t={t} />}
           <BudgetIdeas sim={sim} />

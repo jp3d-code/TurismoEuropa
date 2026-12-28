@@ -13,7 +13,7 @@ import {
 import { baseForOuting } from "../models/windows";
 import { routeChoices } from "../engine/routes";
 import { budgetLimit } from "../engine/recommendations";
-import { useApp } from "../state/store";
+import { useApp, type TripQuery } from "../state/store";
 import { Photo } from "./UI";
 import { ClearRoute } from "./ClearRoute";
 import { TravelForm } from "./TravelForm";
@@ -30,11 +30,23 @@ import { RoutePreferences } from "./RoutePreferences";
 import styles from "./RoutePicker.module.css";
 
 export function RoutePicker() {
+  const { plan, tripQuery, page } = useApp();
+  const query =
+    page === "Explorar" && plan.mode === "tour" && tripQuery?.plan === plan
+      ? tripQuery
+      : null;
+  const changedCities =
+    !!query &&
+    !!plan.t.route.length &&
+    (query.startCity !== plan.t.route[0] ||
+      query.returnCity !== plan.t.route.at(-1));
   const [revision, reset] = useState(0);
-  const [newTrip, setNewTrip] = useState(false);
+  const [newTrip, setNewTrip] = useState(changedCities);
   return (
     <RouteOptions
       key={String(newTrip) + revision}
+      query={query}
+      useQueryCities={newTrip === changedCities}
       reset={() => {
         setNewTrip(false);
         reset((n) => n + 1);
@@ -46,10 +58,14 @@ export function RoutePicker() {
 }
 
 function RouteOptions({
+  query,
+  useQueryCities,
   newTrip,
   changeTrip,
   reset,
 }: {
+  query: TripQuery | null;
+  useQueryCities: boolean;
   reset: () => void;
   newTrip: boolean;
   changeTrip: (value: boolean) => void;
@@ -67,7 +83,7 @@ function RouteOptions({
   } = useApp();
   // Keep the same three choices until the traveler edits the selected plan.
   const previous =
-    !newTrip && routeSearch?.selected === active ? routeSearch : null;
+    !query && !newTrip && routeSearch?.selected === active ? routeSearch : null;
   const source = previous?.origin ?? active;
   const p = useMemo(
     () =>
@@ -89,8 +105,14 @@ function RouteOptions({
   );
   const short = p.mode === "study";
   const fresh = !short && !p.t.route.length;
-  const [calendar, changeCalendar] = useState<TravelCalendar>(
-    () =>
+  const [calendar, changeCalendar] = useState<TravelCalendar>(() => {
+    if (query && useQueryCities)
+      return {
+        ...(p.t.calendar ?? emptyCalendar),
+        startCity: query.startCity,
+        returnCity: query.returnCity,
+      };
+    return (
       p.t.calendar ?? {
         ...emptyCalendar,
         startCity:
@@ -98,11 +120,14 @@ function RouteOptions({
           previous?.from ||
           baseForOuting(filters.q, filters.city),
         returnCity: p.t.route.at(-1) || "",
-      },
-  );
+      }
+    );
+  });
   const from = calendar.startCity;
-  const [start, setStart] = useState(p.date);
-  const [end, setEnd] = useState(() => addDate(p.date, p.t.days - 1));
+  const [start, setStart] = useState(query?.start ?? p.date);
+  const [end, setEnd] = useState(
+    () => query?.end ?? addDate(p.date, p.t.days - 1),
+  );
   const [free, setFree] = useState(() =>
     Math.max(0, tourismDays(p.t.days, calendar)),
   );
@@ -112,7 +137,7 @@ function RouteOptions({
       : free + calendar.startDays + calendar.endDays + 1;
   const error = !short && calendarError(days, calendar);
   const [budget, setBudget] = useState(p.t.budget);
-  const [travelers, setTravelers] = useState(p.t.travelers);
+  const [travelers, setTravelers] = useState(query?.travelers ?? p.t.travelers);
   const matchesSearch = (s: string) =>
     fresh &&
     !!filters.q.trim() &&
@@ -153,6 +178,19 @@ function RouteOptions({
     [origin, from, interests, required, error],
   );
   const count = choices.length;
+  // Identifica si solo el presupuesto impide la búsqueda. Nunca se cambia el
+  // tope del viajero sin que lo pida y el plan se guarda al elegir la ruta.
+  const suggestedBudget = useMemo(() => {
+    if (short || count || error) return null;
+    const candidates = routeChoices(
+      withTrip(origin, { budget: 10_000_000 }),
+      from,
+      { interests, required },
+    );
+    if (!candidates.length) return null;
+    const estimate = Math.ceil(Math.max(...candidates.map((x) => x.sim.total)));
+    return estimate > origin.t.budget ? estimate : null;
+  }, [short, count, error, origin, from, interests, required]);
   const labels = choices.map((x, i) => ({
     name: "Ruta " + (i + 1),
     plan: x.plan,
@@ -243,6 +281,16 @@ function RouteOptions({
           {fmt(budgetLimit(p), p)}
         </p>
       )}
+      {suggestedBudget && (
+        <div className="tip row apart">
+          <span>
+            Con {fmt(budget, p)} para todo el grupo no hay rutas disponibles.
+          </span>
+          <button className="btn" onClick={() => setBudget(suggestedBudget)}>
+            Probar con {fmt(suggestedBudget, p)}
+          </button>
+        </div>
+      )}
       <div className="row apart">
         <strong>
           {count
@@ -272,7 +320,7 @@ function RouteOptions({
               : "Comparamos el costo y el tiempo de traslado para recomendarte una ruta."}
         </p>
       )}
-      {!error && count < 3 && (
+      {!error && !suggestedBudget && count < 3 && (
         <p className="alert">
           {count === 0
             ? "No hay rutas que encajen con estos límites."

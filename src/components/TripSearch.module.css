@@ -1,0 +1,332 @@
+.search {
+  width: 100%;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr minmax(302px, 0.93fr);
+  align-items: center;
+  padding: 9px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 25px #001b3538;
+}
+.cities,
+.dates,
+.actions {
+  min-width: 0;
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.actions {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.field {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 18px 24px;
+  column-gap: 9px;
+  align-items: center;
+  padding: 9px clamp(11px, 1.1vw, 20px);
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.field:hover,
+.field:focus-within {
+  background: var(--tint);
+}
+.field:focus-within {
+  outline: 2px solid var(--brand);
+}
+.field::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 70%;
+  width: 1px;
+  background: var(--line);
+}
+.cities .field:first-child::before {
+  display: none;
+}
+.field span {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  grid-column: 2 / -1;
+  grid-row: 1;
+  white-space: nowrap;
+}
+.field svg:first-child {
+  grid-row: 1 / -1;
+  width: 21px;
+  height: 21px;
+  color: var(--brand);
+}
+.field svg.chevron {
+  grid-column: 3;
+  grid-row: 2;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.field select,
+.field input,
+.field b {
+  grid-column: 2/-1;
+  grid-row: 2;
+  appearance: none;
+  outline: none;
+  background: transparent;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 24px;
+  padding: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.field select {
+  position: absolute;
+  inset: 0;
+  grid-column: auto;
+  grid-row: auto;
+  height: 100%;
+  opacity: 0;
+  z-index: 1;
+}
+.field select + b {
+  padding-right: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.field select option {
+  background: var(--surface);
+  color: var(--ink);
+}
+.field input:has(+ b):not(:focus) {
+  opacity: 0;
+}
+.field input:focus + b {
+  visibility: hidden;
+}
+.field b {
+  pointer-events: none;
+}
+.field input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.field input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cities .field:first-child {
+  padding-right: 25px;
+}
+.cities .field:last-child {
+  padding-left: 25px;
+}
+.swap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  background: var(--surface);
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  z-index: 2;
+}
+.swap:hover {
+  background: var(--tint);
+  border-color: var(--brand);
+}
+.actions button {
+  padding: 0 clamp(16px, 1.6vw, 27px);
+  height: 60px;
+  font-size: 16px;
+  background: #00796f;
+  border-radius: 12px;
+}
+.actions button:hover {
+  background: #005f57;
+}
+.info,
+.info button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.info {
+  flex-wrap: wrap;
+  width: fit-content;
+  font-size: 13px;
+  margin-top: 10px;
+  padding: 5px 10px;
+  background: #082944d9;
+  border-radius: 8px;
+}
+.info button {
+  gap: 3px;
+  color: #affbf1;
+  font-weight: 600;
+}
+.info button svg {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 1160px) {
+  .bar {
+    grid-template-columns: 1.2fr 1fr minmax(285px, 0.88fr);
+  }
+  .field {
+    padding-inline: 10px;
+    column-gap: 6px;
+  }
+  .field svg:first-child {
+    width: 17px;
+  }
+  .actions button {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  .field select,
+  .field input,
+  .field b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1020px) {
+  .bar {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+    gap: 8px;
+  }
+  .cities {
+    grid-column: 1/-1;
+  }
+  .cities,
+  .dates,
+  .actions .field {
+    border: 1px solid var(--line);
+    border-radius: 11px;
+  }
+  .dates .field:first-child::before,
+  .actions .field::before {
+    display: none;
+  }
+  .field {
+    padding-block: 7px;
+  }
+  .actions button {
+    height: 58px;
+    padding-inline: 24px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 750px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+  }
+  .field select,
+  .field input,
+  .field b {
+    font-size: 16px;
+  }
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .actions button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 540px) {
+  .cities {
+    grid-template-columns: 1fr;
+  }
+  .cities .field:first-child,
+  .cities .field:last-child {
+    padding: 7px 51px 7px 13px;
+  }
+  .cities .field:last-child::before {
+    width: 100%;
+    height: 1px;
+    top: 0;
+  }
+  .cities .field {
+    column-gap: 12px;
+  }
+  .cities .field svg:first-child {
+    width: 20px;
+  }
+  .cities .field .chevron {
+    grid-row: 1/-1;
+  }
+  .swap {
+    right: 8px;
+    left: auto;
+    translate: 0 -50%;
+    width: 38px;
+    height: 38px;
+    rotate: 90deg;
+  }
+  .info {
+    font-size: 12px;
+    gap: 3px 8px;
+  }
+}
+@media (max-width: 405px) {
+  .dates .field,
+  .actions .field {
+    padding-inline: 8px;
+    column-gap: 4px;
+  }
+  .actions .field select + b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 374px) {
+  .dates .field svg:first-child,
+  .actions .field svg:first-child {
+    display: none;
+  }
+  .dates .field,
+  .actions .field {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+    column-gap: 0;
+  }
+}
+@media (max-width: 355px) {
+  .bar {
+    padding: 8px;
+    gap: 6px;
+  }
+  .dates .field,
+  .actions .field {
+    padding-inline: 6px;
+  }
+  .actions button {
+    font-size: 14px;
+  }
+}

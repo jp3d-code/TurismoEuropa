@@ -2,6 +2,40 @@
   margin: 20px 0;
   container-type: inline-size;
 }
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 13px 18px;
+  text-align: left;
+  color: var(--brand);
+  background: var(--tint);
+  border-radius: 15px;
+  font-size: 15px;
+}
+.trigger small {
+  color: var(--ink);
+  margin-top: 2px;
+}
+.trigger svg:last-child {
+  margin-left: auto;
+}
+.trigger[aria-expanded="true"] {
+  border-radius: 15px 15px 0 0;
+}
+.trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.panel > div {
+  padding: 6px 16px 16px;
+  container-type: inline-size;
+}
 .heading,
 .heading h2,
 .stepper,

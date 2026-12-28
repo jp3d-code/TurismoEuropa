@@ -453,6 +453,12 @@
   }
 }
 @media (max-width: 1020px) {
+  .tools .catalog-search {
+    flex-basis: 100%;
+    max-width: 100%;
+    min-width: 0;
+    order: 1;
+  }
   .wrap {
     width: 92%;
   }
@@ -600,27 +606,8 @@
   .hero h1 {
     font-size: 44px;
   }
-  .hero form {
-    gap: 9px;
-  }
   .hero p {
     width: 77%;
-  }
-  .hero .search {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-    height: 55px;
-    padding-left: 13px;
-  }
-  .hero .search .primary {
-    padding: 0 12px;
-    font-size: 13px;
-  }
-  .ghost {
-    padding-inline: 13px;
-    font-size: 14px;
-    height: 54px;
   }
   .hero-links {
     gap: 6px;
@@ -771,40 +758,6 @@
   .scenery::after {
     background: linear-gradient(100deg, #071e39e8, #091f418c 95%);
   }
-  .hero form {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-  .hero .search {
-    display: contents;
-  }
-  .hero .search > svg {
-    display: none;
-  }
-  .hero .search input {
-    background: white;
-    color: var(--navy);
-    grid-column: 1/-1;
-    padding: 13px 16px;
-    border-radius: 11px;
-    font-size: 15px;
-    height: 47px;
-  }
-  .hero .search input:focus {
-    outline: 3px solid var(--coral);
-  }
-  .hero .search .primary,
-  .hero .ghost {
-    height: 44px;
-    border-radius: 10px;
-    padding: 9px 6px;
-    font-size: 13px;
-    gap: 6px;
-  }
-  .hero .search .primary svg {
-    display: none;
-  }
   .hero-links {
     gap: 6px;
     margin-top: 13px;
@@ -826,6 +779,19 @@
     width: 100%;
     justify-content: space-between;
     gap: 7px;
+  }
+  .tools .catalog-search {
+    order: 0;
+  }
+  .catalog-search input {
+    font-size: 16px;
+  }
+  .catalog-search .primary {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .catalog-search .primary svg {
+    display: none;
   }
   .tools .switch button {
     padding: 7px 10px;
@@ -1004,6 +970,13 @@
   }
 }
 @media (max-width: 390px) {
+  .catalog-search > svg {
+    display: none;
+  }
+  .tools .catalog-search {
+    gap: 5px;
+    padding-left: 10px;
+  }
   nav button {
     font-size: 10px;
   }
@@ -1021,10 +994,6 @@
   }
   .logo {
     font-size: 18px;
-  }
-  .hero .search .primary,
-  .hero .ghost {
-    font-size: 12px;
   }
   .field span {
     font-size: 12px;

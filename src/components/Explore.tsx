@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { places, interests } from "../data/catalog";
 import { ClearRoute } from "./ClearRoute";
+import { TripSearch } from "./TripSearch";
 import { outingWindows } from "../models/windows";
 import { useApp, blank, collections } from "../state/store";
 import {
@@ -112,7 +113,7 @@ export function Examples() {
 }
 function Hero() {
   const [slide, show] = useState(0);
-  const { go, set, filter, filters } = useApp();
+  const { go, set } = useApp();
   return (
     <section className="hero">
       <div className="scenery" key={slide}>
@@ -124,39 +125,10 @@ function Hero() {
         </div>
         <h1>Aprovecha al máximo tus horas libres en Europa</h1>
         <p>
-          Itinerarios inteligentes para tus tardes libres, fines de semana o
-          días extra en un viaje de trabajo o estudios.
+          Elige dónde empieza tu viaje y desde qué ciudad vuelas de regreso a
+          Latinoamérica.
         </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            document
-              .getElementById("results")
-              ?.scrollIntoView({ behavior: "smooth" });
-          }}
-        >
-          <div className="search">
-            <Search />
-            <input
-              type="search"
-              aria-label="Buscar lugares"
-              placeholder="País, ciudad, lugar o interés"
-              value={filters.q}
-              onChange={(e) => filter({ q: e.target.value })}
-            />
-            <button className="primary">
-              Descubrir lugares <ArrowRight size={18} />
-            </button>
-          </div>
-          <button
-            className="ghost"
-            type="button"
-            onClick={() => set({ dialog: "compare" })}
-          >
-            <Route size={19} />
-            Ver 3 rutas
-          </button>
-        </form>
+        <TripSearch />
         <div
           className="hero-links"
           role="group"
@@ -175,7 +147,7 @@ function Hero() {
             );
           })}
           <button className="custom-trip" onClick={() => go("Simulador")}>
-            <Settings2 /> Armar mi viaje
+            <Settings2 /> Abrir simulador
           </button>
         </div>
         <div className="caption">
@@ -466,6 +438,29 @@ export function Explore() {
             <h2>{top}</h2>
             <ChevronDown />
           </button>
+          {!map && !study && (
+            <form
+              className="search catalog-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                document
+                  .getElementById("results")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              <Search />
+              <input
+                type="search"
+                aria-label="Buscar lugares"
+                placeholder="Buscar lugares"
+                value={f.q}
+                onChange={(e) => filter({ q: e.target.value })}
+              />
+              <button className="primary">
+                Descubrir lugares <ArrowRight size={18} />
+              </button>
+            </form>
+          )}
           <div className="row">
             {(map || study) && (
               <label className="search mini">

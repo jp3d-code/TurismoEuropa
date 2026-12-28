@@ -79,8 +79,18 @@ const persisted = z.object({
     .max(20),
 });
 type Stored = z.infer<typeof persisted>;
+// La búsqueda de portada no modifica el itinerario hasta elegir una ruta.
+export type TripQuery = {
+  plan: Plan;
+  startCity: string;
+  returnCity: string;
+  start: string;
+  end: string;
+  travelers: number;
+};
 type State = Stored & {
   page: Page;
+  tripQuery: TripQuery | null;
   routeSearch: {
     origin: Plan;
     selected: Plan;
@@ -128,6 +138,7 @@ export const useApp = create<State>((set, get) => ({
   versions: [],
   ready: false,
   page: "Explorar",
+  tripQuery: null,
   routeSearch: null,
   plannerTab: 1,
   dialog: null,
@@ -162,6 +173,7 @@ export const useApp = create<State>((set, get) => ({
   update: (patch) =>
     set((v) => ({
       plan: { ...v.plan, ...patch },
+      tripQuery: null,
       past: [...v.past.slice(-39), v.plan],
       future: [],
     })),

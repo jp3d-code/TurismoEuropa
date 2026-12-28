@@ -223,6 +223,18 @@ export function Pick<T extends string>({
     </Field>
   );
 }
+const sortedCities = [...cities].sort((a, b) =>
+  a.name.localeCompare(b.name, "es"),
+);
+
+export function CityOptions() {
+  return sortedCities.map((c) => (
+    <option key={c.id} value={c.id}>
+      {c.name}
+    </option>
+  ));
+}
+
 export function CitySelect({
   label,
   value,
@@ -240,13 +252,7 @@ export function CitySelect({
         {(placeholder || !value) && (
           <option value="">{placeholder || "Selecciona una ciudad"}</option>
         )}
-        {[...cities]
-          .sort((a, b) => a.name.localeCompare(b.name, "es"))
-          .map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+        <CityOptions />
       </select>
     </Field>
   );
