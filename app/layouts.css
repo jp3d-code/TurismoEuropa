@@ -719,6 +719,9 @@
   }
 }
 @media (max-width: 620px) {
+  .hero-links .custom-trip {
+    display: none;
+  }
   .wrap {
     width: calc(100% - 36px);
   }

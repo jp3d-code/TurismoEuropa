@@ -43,19 +43,14 @@ import {
   toggle,
   type Plan,
 } from "../models/plan";
-import {
-  calculate,
-  alternatives,
-  categories,
-  modes,
-  type Result,
-} from "../engine/trip";
+import { calculate, categories, modes, type Result } from "../engine/trip";
 import { limit } from "../engine/outing";
 import { simulate, type Simulation } from "../engine/schedule";
 import { useApp } from "../state/store";
 import { exportCSV } from "../services/export";
 import { Geo, Num, Pick, demo } from "./UI";
 import { Settings, Cash, removeAt } from "./Settings";
+import { Deliverables } from "./Deliverables";
 
 export const palette = [
   "#14b8a6",
@@ -378,6 +373,9 @@ export function Planner({ sim }: { sim: Simulation }) {
           </button>
         </div>
         <div className="row">
+          <button className="btn" onClick={() => open("compare")}>
+            <ArrowRightLeft /> Ver 3 rutas
+          </button>
           <button className="btn" onClick={() => open("versions")}>
             <Save /> Versiones
           </button>
@@ -386,9 +384,6 @@ export function Planner({ sim }: { sim: Simulation }) {
           </button>
           {!student && (
             <>
-              <button className="btn" onClick={() => open("compare")}>
-                <ArrowRightLeft /> Comparar
-              </button>
               <button className="primary" onClick={optimize}>
                 <Route /> Optimizar
               </button>
@@ -445,7 +440,7 @@ export function Planner({ sim }: { sim: Simulation }) {
   );
 }
 export function Budget({ sim }: { sim: Simulation }) {
-  const { plan: p, go, trip, study, update } = useApp(),
+  const { plan: p, go, trip, study, update, open } = useApp(),
     { t, s } = p;
   const student = p.mode === "study",
     budget = student ? limit(s) : t.budget;
@@ -470,6 +465,9 @@ export function Budget({ sim }: { sim: Simulation }) {
       <div className="row apart">
         <h1>Presupuesto</h1>
         <div className="row">
+          <button className="btn" onClick={() => open("compare")}>
+            <ArrowRightLeft /> Ver 3 rutas
+          </button>
           <button className="btn" onClick={() => exportCSV(p, sim)}>
             <Download /> Gastos en CSV
           </button>
@@ -478,6 +476,7 @@ export function Budget({ sim }: { sim: Simulation }) {
           </button>
         </div>
       </div>
+      {!!sim.items.length && <Deliverables sim={sim} />}
       <div className="columns">
         <section className="box stack">
           <h2>
@@ -606,15 +605,15 @@ export function Budget({ sim }: { sim: Simulation }) {
   );
 }
 
-export function Compare({ saved = false }: { saved?: boolean }) {
+export function Compare({
+  routes,
+}: {
+  routes?: { name: string; plan: Plan }[];
+}) {
+  const saved = !routes;
   const { plan: p, versions, update, go } = useApp();
   const list = useMemo(() => {
-    const autos = saved
-      ? versions.slice(-4)
-      : alternatives(p.t).map((r) => ({
-          name: r.profile,
-          plan: optimized(p, r),
-        }));
+    const autos = routes ?? versions.slice(-4);
     return autos
       .filter((v) => saved || !simulate(v.plan).issues.length)
       .map(({ name, plan }, i) => {
@@ -635,16 +634,8 @@ export function Compare({ saved = false }: { saved?: boolean }) {
           fill: palette[i],
         };
       });
-  }, [p, saved, versions]);
-  if (!list.length)
-    return (
-      <p>
-        {!saved && p.t.route.length >= 2
-          ? calculate(p.t, true).reasons.join(" ") ||
-            "Revisa las fechas y las actividades manuales."
-          : "Añade al menos dos ciudades o guarda una versión para comparar."}
-      </p>
-    );
+  }, [routes, saved, versions]);
+  if (!list.length) return null;
   const dims = ["Ahorro", "Tiempo libre", "Ciudades", "Comodidad", "Energía"];
   const data = dims.map((dim, i) =>
     Object.fromEntries([
@@ -700,65 +691,70 @@ export function Compare({ saved = false }: { saved?: boolean }) {
           </RadarChart>
         </ResponsiveContainer>
       </div>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Ruta</th>
-              <th>Total</th>
-              <th>Traslado</th>
-              <th>Ciudades</th>
-              <th>Comodidad</th>
-              <th>Fatiga</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((x, i) => (
-              <tr key={i}>
-                <td>
-                  <i className="dot" style={{ background: x.fill }} />
-                  {x.name}
-                </td>
-                <td>{fmt(x.price, p)}</td>
-                <td>{duration(x.hours * 60)}</td>
-                <td>{new Set(x.plan.t.route).size}</td>
-                <td>{x.comfort}/100</td>
-                <td>{x.fatigue}/100</td>
-                <td>
-                  <button
-                    className="btn"
-                    onClick={() => {
-                      update(x.plan);
-                      go("Simulador");
-                    }}
-                  >
-                    Cargar
-                  </button>
-                </td>
+      {saved && (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ruta</th>
+                <th>Total</th>
+                <th>Traslado</th>
+                <th>Ciudades</th>
+                <th>Comodidad</th>
+                <th>Fatiga</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {list.map((x, i) => (
-        <p key={i}>
-          <b>{x.name}</b> ·{" "}
-          {x.plan.t.route.map((id) => city(id).name).join(" → ")}
-          <br />
-          {x.price === Math.min(...list.map((v) => v.price))
-            ? "Menor costo. "
-            : "Cuesta " +
-              fmt(x.price - Math.min(...list.map((v) => v.price)), p) +
-              " más que la más barata. "}
-          {x.hours === Math.min(...list.map((v) => v.hours))
-            ? "Menor tiempo de traslado."
-            : "Requiere " +
-              duration((x.hours - Math.min(...list.map((v) => v.hours))) * 60) +
-              " más que la más rápida."}{" "}
-          {x.r.warnings.join(" ")}
-        </p>
-      ))}
+            </thead>
+            <tbody>
+              {list.map((x, i) => (
+                <tr key={i}>
+                  <td>
+                    <i className="dot" style={{ background: x.fill }} />
+                    {x.name}
+                  </td>
+                  <td>{fmt(x.price, p)}</td>
+                  <td>{duration(x.hours * 60)}</td>
+                  <td>{new Set(x.plan.t.route).size}</td>
+                  <td>{x.comfort}/100</td>
+                  <td>{x.fatigue}/100</td>
+                  <td>
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        update(x.plan);
+                        go("Simulador");
+                      }}
+                    >
+                      Cargar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {saved &&
+        list.map((x, i) => (
+          <p key={i}>
+            <b>{x.name}</b> ·{" "}
+            {x.plan.t.route.map((id) => city(id).name).join(" → ")}
+            <br />
+            {x.price === Math.min(...list.map((v) => v.price))
+              ? "Menor costo. "
+              : "Cuesta " +
+                fmt(x.price - Math.min(...list.map((v) => v.price)), p) +
+                " más que la más barata. "}
+            {x.hours === Math.min(...list.map((v) => v.hours))
+              ? "Menor tiempo de traslado."
+              : "Requiere " +
+                duration(
+                  (x.hours - Math.min(...list.map((v) => v.hours))) * 60,
+                ) +
+                " más que la más rápida."}{" "}
+            {x.r.warnings.join(" ")}
+          </p>
+        ))}
       <small>
         Radar en escala de 0 a 100. Más superficie indica más ahorro, tiempo
         disponible, destinos, comodidad y energía. Solo se muestran

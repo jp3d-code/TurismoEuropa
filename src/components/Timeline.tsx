@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   CalendarDays,
   Plus,
-  Download,
+  ArrowRightLeft,
   Route,
   Pencil,
   Trash2,
@@ -28,7 +28,7 @@ import {
 } from "../models/plan";
 import type { Simulation, Activity } from "../engine/schedule";
 import { departure, limit } from "../engine/outing";
-import { exportPDF } from "../services/export";
+import { Deliverables } from "./Deliverables";
 import { Empty, Field, Num, demo } from "./UI";
 import { ClockInput, Cash } from "./Settings";
 import { Issues } from "./Planner";
@@ -102,10 +102,9 @@ export function ActivityForm({ sim }: { sim: Simulation }) {
   );
 }
 export function Timeline({ sim }: { sim: Simulation }) {
-  const { plan: p, set, go, update, trip, detail, open, toast } = useApp(),
+  const { plan: p, set, go, update, trip, detail, open } = useApp(),
     { t, s } = p;
-  const [calendar, view] = useState(false),
-    [busy, wait] = useState(false);
+  const [calendar, view] = useState(false);
   const student = p.mode === "study",
     o = sim.o;
   function remove(a: Activity) {
@@ -136,16 +135,6 @@ export function Timeline({ sim }: { sim: Simulation }) {
   const cityDays = sim.r.route.flatMap((id, i) =>
     Array(sim.r.daysByCity[i]).fill(city(id).name),
   );
-  async function pdf() {
-    wait(true);
-    try {
-      await exportPDF(p, sim);
-    } catch {
-      toast("No se pudo crear el PDF. Vuelve a intentarlo.");
-    } finally {
-      wait(false);
-    }
-  }
   const edit = (id = "") => set({ dialog: "activity", activityId: id });
   return (
     <main className="wrap section">
@@ -155,11 +144,9 @@ export function Timeline({ sim }: { sim: Simulation }) {
           <button className="btn" onClick={() => open("share")}>
             <Share2 /> Compartir
           </button>
-          {sim.items.length > 0 && (
-            <button className="btn" disabled={busy} onClick={pdf}>
-              <Download /> {busy ? "Preparando…" : "Exportar PDF"}
-            </button>
-          )}
+          <button className="btn" onClick={() => open("compare")}>
+            <ArrowRightLeft /> Ver 3 rutas
+          </button>
           <button className="primary" onClick={() => go("Simulador")}>
             <Route /> Simulador
           </button>
@@ -177,6 +164,7 @@ export function Timeline({ sim }: { sim: Simulation }) {
         </Empty>
       ) : (
         <>
+          <Deliverables sim={sim} />
           <BudgetIdeas sim={sim} />
           <div className="row apart subline">
             <div className="switch">

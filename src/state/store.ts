@@ -23,6 +23,8 @@ export type Page =
   | "Guardados"
   | "Mi itinerario"
   | "Presupuesto"
+  | "Gantt"
+  | "Curva S"
   | "Simulador";
 export type Dialog =
   | "help"
@@ -79,6 +81,13 @@ const persisted = z.object({
 type Stored = z.infer<typeof persisted>;
 type State = Stored & {
   page: Page;
+  routeSearch: {
+    origin: Plan;
+    selected: Plan;
+    from: string;
+    interests: string[];
+    required: string[];
+  } | null;
   plannerTab: number;
   dialog: Dialog | null;
   selected: string;
@@ -119,6 +128,7 @@ export const useApp = create<State>((set, get) => ({
   versions: [],
   ready: false,
   page: "Explorar",
+  routeSearch: null,
   plannerTab: 1,
   dialog: null,
   selected: "",

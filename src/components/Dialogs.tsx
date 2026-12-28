@@ -21,6 +21,7 @@ import type { Simulation } from "../engine/schedule";
 import { CitySelect, Field, Geo } from "./UI";
 import { Cash, StudySettings } from "./Settings";
 import { Compare } from "./Planner";
+import { RoutePicker } from "./RoutePicker";
 import { Detail, CityCard, Proposal } from "./Details";
 import { ActivityForm } from "./Timeline";
 import { Examples } from "./Explore";
@@ -297,7 +298,7 @@ function Versions() {
       <small>
         Se conservan las últimas 20 versiones. Compara las últimas cuatro.
       </small>
-      {versions.length > 0 && <Compare saved />}
+      {versions.length > 0 && <Compare />}
       {versions.map((v, i) => (
         <div className="row apart" key={i}>
           <b>{v.name}</b>
@@ -392,7 +393,7 @@ const titles = {
   near: "Lugares cercanos",
   share: "Compartir configuración",
   versions: "Versiones guardadas",
-  compare: "Comparar rutas",
+  compare: "Elige tu ruta",
   activity: "Actividad",
   detail: "Ficha del lugar",
   city: "Conocer la ciudad",
@@ -424,7 +425,11 @@ export function Modals({ sim }: { sim: Simulation }) {
           className={
             "modal theme " +
             (dark ? "dark " : "") +
-            (["versions", "compare"].includes(d) ? "wide " : "") +
+            (d === "versions"
+              ? "wide "
+              : d === "compare"
+                ? "route-modal "
+                : "") +
             (full ? "full" : "")
           }
           key={d}
@@ -454,7 +459,7 @@ export function Modals({ sim }: { sim: Simulation }) {
           ) : d === "versions" ? (
             <Versions />
           ) : d === "compare" ? (
-            <Compare />
+            <RoutePicker />
           ) : d === "share" ? (
             <Share />
           ) : d === "study" ? (

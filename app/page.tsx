@@ -5,6 +5,7 @@ import { Header } from "@/components/UI";
 import { Explore } from "@/components/Explore";
 import { Planner, Budget } from "@/components/Planner";
 import { Timeline } from "@/components/Timeline";
+import { DigitalReport } from "@/components/Deliverables";
 import { Modals } from "@/components/Dialogs";
 import { simulate } from "@/engine/schedule";
 import Loading from "./loading";
@@ -22,6 +23,8 @@ export default function Home() {
         <Timeline sim={sim} />
       ) : page === "Presupuesto" ? (
         <Budget sim={sim} />
+      ) : page === "Gantt" || page === "Curva S" ? (
+        <DigitalReport sim={sim} />
       ) : (
         <Explore />
       )}

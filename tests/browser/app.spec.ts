@@ -118,7 +118,7 @@ test("Madrid con 15 euros, margen, hora de clase y PDF", async ({
   await expect(p.locator(".event.margen")).toContainText("16:55");
   await capture(p, "07-entre-clases");
   const pdf = p.waitForEvent("download");
-  await btn(p, "Exportar PDF").click();
+  await btn(p, "Descargar cronograma PDF").click();
   expect(
     readFileSync(await (await pdf).path())
       .subarray(0, 4)
@@ -142,8 +142,9 @@ test("Vacaciones, gastos, gráfica, mapa, edición y orden", async ({
   await expect(p.locator(".donut svg").first()).toBeVisible();
   await capture(p, "08-simulador");
   const old = await p.locator(".donut strong").innerText();
-  await btn(p, "Comparar").click();
-  await expect(p.locator("[role=dialog] tbody tr")).toHaveCount(4);
+  await btn(p, "Ver 3 rutas").click();
+  await expect(p.getByRole("dialog").getByRole("article")).toHaveCount(3);
+  await p.getByText("Comparar costos, tiempo y comodidad").click();
   await expect(p.locator(".recharts-radar").first()).toBeVisible();
   await p.waitForTimeout(1500);
   await capture(p, "09-comparador");
@@ -235,8 +236,9 @@ test("Filtros, fecha y moneda, incorporar ciudad, rehacer, restablecer y cargar 
   await expect(p.locator(".stopName")).toHaveCount(6);
   await btn(p, "Rehacer").click();
   await expect(p.locator(".stopName")).toHaveCount(7);
-  await btn(p, "Comparar").click();
-  await btn(p, "Cargar").click();
+  await btn(p, "Ver 3 rutas").click();
+  await btn(p, "Elegir ruta 1").click();
+  await btn(p, "Simulador").click();
   await expect(p.getByLabel("Perfil de ruta")).toHaveValue("Económica");
   await btn(p, "Reiniciar").click();
   await btn(p, "Reiniciar itinerario").click();

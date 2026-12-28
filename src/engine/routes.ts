@@ -1,0 +1,338 @@
+import { cities, places } from "../data/catalog";
+import { city, place, withTrip, type Plan } from "../models/plan";
+import { kmBetween, type Profile } from "./trip";
+import { simulate, type Simulation } from "./schedule";
+
+export type TravelOption = {
+  plan: Plan;
+  sim: Simulation;
+  minutes: number;
+  stops: string[];
+  modes: string[];
+  cover: string;
+  matched: string[];
+  visits: string[];
+};
+
+// The first and last city are fixed. Explore a bounded set even for long trips.
+function differentOrders(route: string[]) {
+  const orders = [route];
+  const middle = route.slice(1, -1);
+  function add(ids: string[]) {
+    orders.push([route[0], ...ids, route[route.length - 1]]);
+  }
+  if (middle.length > 1) {
+    for (let i = 0; i < Math.min(7, middle.length - 1); i++) {
+      const swap = [...middle];
+      [swap[i], swap[i + 1]] = [swap[i + 1], swap[i]];
+      add(swap);
+    }
+    add([...middle].reverse());
+    add([...middle.slice(1), middle[0]]);
+  }
+  return orders;
+}
+
+function firstTrips(days: number, from: string) {
+  const size = Math.min(3, Math.ceil(days / 2));
+  if (from) {
+    const nearby = cities
+      .filter((c) => c.id !== from)
+      .sort((a, b) => kmBetween(city(from), a) - kmBetween(city(from), b));
+    return nearby
+      .slice(0, 6)
+      .map((c, i) => [from, c.id, nearby[(i + 1) % 6].id].slice(0, size));
+  }
+  return [
+    ["madrid", "valencia", "barcelona"],
+    ["paris", "bruselas", "amsterdam"],
+    ["roma", "florencia", "venecia"],
+    ["praga", "viena", "budapest"],
+    ["lisboa", "oporto", "madrid"],
+    ["berlin", "praga", "cracovia"],
+  ].map((ids) => ids.slice(0, size));
+}
+
+const sights = (id: string) => places.filter((v) => v.city === id);
+export type Priorities = { interests: string[]; required: string[] };
+
+const unique = (ids: string[]) => [...new Set(ids)];
+const distance = (a: string, b: string) => kmBetween(city(a), city(b));
+
+// Insert an additional city with the least extra distance between fixed endpoints.
+function insert(route: string[], id: string) {
+  if (route.includes(id)) return route;
+  if (route.length < 2) return [...route, id];
+  let at = 1,
+    best = Infinity;
+  for (let i = 1; i < route.length; i++) {
+    const extra =
+      distance(route[i - 1], id) +
+      distance(id, route[i]) -
+      distance(route[i - 1], route[i]);
+    if (extra < best) {
+      at = i;
+      best = extra;
+    }
+  }
+  return [...route.slice(0, at), id, ...route.slice(at)];
+}
+
+function routesFor(
+  p: Plan,
+  from: string,
+  fixed: string[],
+  interests: string[],
+) {
+  const { route, days } = p.t;
+  const anchors = fixed.map((id) => place(id).city);
+  if (route.length) {
+    const base = anchors.reduce(insert, route);
+    const orders = differentOrders(base);
+    if (base.length > 1 && base.length <= 3 && days > base.length) {
+      const extra = cities.filter((c) => !base.includes(c.id));
+      const score = (c: (typeof extra)[number]) => {
+        const near = Math.min(...base.map((id) => distance(id, c.id)));
+        return (
+          near - (c.interests.some((i) => interests.includes(i)) ? 350 : 0)
+        );
+      };
+      for (const c of extra.sort((a, b) => score(a) - score(b)).slice(0, 6))
+        orders.push(insert(base, c.id));
+    }
+    return orders;
+  }
+  if (!fixed.length && !interests.length) return firstTrips(days, from);
+  const base = unique([...(from ? [from] : []), ...anchors]);
+  const size = Math.max(base.length, Math.min(3, Math.ceil(days / 2)));
+  const candidates = cities.filter((c) => !base.includes(c.id));
+  const near = (ids: string[], id: string) =>
+    ids.length ? Math.min(...ids.map((a) => distance(a, id))) : 0;
+  const score = (ids: string[], id: string) => {
+    const covered = new Set(ids.flatMap((c) => city(c).interests));
+    const hits = city(id).interests.filter((i) => interests.includes(i));
+    return (
+      near(ids, id) - hits.reduce((n, i) => n + (covered.has(i) ? 300 : 600), 0)
+    );
+  };
+  const orders = base.length ? differentOrders(base) : [];
+  if (base.length < size) {
+    const seeds = candidates
+      .sort((a, b) => score(base, a.id) - score(base, b.id))
+      .slice(0, base.length ? 8 : 14);
+    for (const seed of seeds) {
+      const ids = [...base, seed.id];
+      while (ids.length < size) {
+        const more = candidates.filter((c) => !ids.includes(c.id));
+        more.sort((a, b) => score(ids, a.id) - score(ids, b.id));
+        ids.push(more[0].id);
+      }
+      orders.push(ids);
+    }
+  }
+  // With no prescribed endpoints, a different order can also shorten the trip.
+  if (from && base.length > 2) {
+    orders.push([from, ...base.slice(1).reverse()]);
+  } else if (!from && base.length > 1) {
+    orders.push([...base].reverse());
+    if (base.length > 2) orders.push([...base.slice(1), base[0]]);
+  }
+  return orders;
+}
+
+/** Only return plans whose actual schedule includes every required attraction. */
+export function routeChoices(
+  p: Plan,
+  from = "",
+  { interests, required }: Priorities = { interests: [], required: [] },
+): TravelOption[] {
+  const { t } = p;
+  const short = p.mode === "study";
+  const fixed = unique([...t.visits, ...required]);
+  const personal = interests.length > 0 || required.length > 0;
+  const options = new Map<string, TravelOption>();
+  const matchedCount = (x: TravelOption) =>
+    x.visits.filter((id) => interests.includes(place(id).category)).length;
+  const score = (x: TravelOption) =>
+    x.sim.total / Math.max(t.budget, 1) + x.minutes / (t.days * 12 * 60);
+  const rank = (a: TravelOption, b: TravelOption) =>
+    b.matched.length - a.matched.length ||
+    matchedCount(b) - matchedCount(a) ||
+    (short ? Number(b.sim.o.confirmed) - Number(a.sim.o.confirmed) : 0) ||
+    (personal ? score(a) - score(b) : a.sim.total - b.sim.total) ||
+    a.minutes - b.minutes;
+
+  function tryPlan(
+    route: string[],
+    ids: string[],
+    profile: Profile = t.profile,
+  ) {
+    if (
+      ids.length > 200 ||
+      !ids.length ||
+      route.length > 42 ||
+      (!short && route.length > t.days)
+    )
+      return false;
+    const plan = withTrip(p, { route, visits: ids, profile });
+    const sim = simulate(plan);
+    if (sim.issues.length || (short && !sim.o.compatible)) return false;
+    const visits = sim.items.flatMap((a) => (a.pid ? [a.pid] : []));
+    if (!ids.every((id) => visits.includes(id))) return false;
+    const legs = (short ? sim.o.legs : sim.r.legs).flat();
+    const modes: string[] = unique(legs.map((e) => e.mode));
+    if (short) modes.push(plan.s.local);
+    const stops = short
+      ? [
+          city(p.s.base).name,
+          ...visits.map((id) => place(id).name),
+          city(p.s.base).name,
+        ]
+      : route.map((id) => city(id).name);
+    const matched = unique(
+      visits
+        .map((id) => place(id).category)
+        .filter((c) => interests.includes(c)),
+    );
+    const option: TravelOption = {
+      plan,
+      sim,
+      stops,
+      modes,
+      visits,
+      matched,
+      minutes: short ? sim.o.transit : legs.reduce((n, e) => n + e.total, 0),
+      cover:
+        visits.find(
+          (id) => !fixed.includes(id) && interests.includes(place(id).category),
+        ) ||
+        visits.find((id) => !fixed.includes(id)) ||
+        visits[0],
+    };
+    // A different fare or transport mode alone is not a different sightseeing route.
+    const key = JSON.stringify([route, visits]);
+    const previous = options.get(key);
+    if (!previous || rank(option, previous) < 0) options.set(key, option);
+    return true;
+  }
+
+  if (short) {
+    const local = sights(p.s.base).filter((v) => !fixed.includes(v.id));
+    const offer = (ids: string[]) =>
+      tryPlan(unique(ids.map((id) => place(id).city)), ids);
+    if (fixed.length) offer(fixed);
+    for (const v of local) offer([...fixed, v.id]);
+    if (options.size < 3 || interests.length) {
+      for (const a of local)
+        for (const b of local) {
+          if (a !== b) offer([...fixed, a.id, b.id]);
+        }
+    }
+    return [...options.values()].sort(rank).slice(0, 3);
+  }
+
+  const routes = routesFor(p, from, fixed, interests);
+  const starters = !personal && !t.route.length && !fixed.length;
+  const tried = new Set<string>();
+  const profiles: Profile[] = t.route.length
+    ? ["Económica", "Equilibrada", "Rápida"]
+    : [t.profile];
+  for (const route of routes) {
+    if (tried.has(route.join()) || route.length > t.days) continue;
+    tried.add(route.join());
+    const covered = new Set(fixed.map((id) => place(id).category));
+    const ids = [...fixed];
+    for (const id of unique(route)) {
+      const available = sights(id).filter((v) => !fixed.includes(v.id));
+      const matches = available.filter((v) => interests.includes(v.category));
+      const v =
+        matches.find((v) => !covered.has(v.category)) ??
+        matches[0] ??
+        (fixed.some((visit) => place(visit).city === id)
+          ? undefined
+          : available[0]);
+      if (v) {
+        ids.push(v.id);
+        covered.add(v.category);
+      }
+    }
+    // A city can satisfy more than one interest during the same stay.
+    if (covered.size && interests.some((c) => !covered.has(c))) {
+      const enriched = [...ids];
+      for (const category of interests.filter((c) => !covered.has(c))) {
+        const extra = places.find(
+          (v) => route.includes(v.city) && v.category === category,
+        );
+        if (extra) enriched.push(extra.id);
+      }
+      if (enriched.length > ids.length) tryPlan(route, enriched);
+    }
+    let viable = false;
+    for (const profile of profiles) {
+      if (tryPlan(route, ids, profile)) viable = true;
+    }
+    if (!viable) {
+      const lowCost = unique(route).flatMap((id) => {
+        const v = sights(id).find(
+          (v) => v.price === 0 && !fixed.includes(v.id),
+        );
+        return v ? [v.id] : [];
+      });
+      if (!tryPlan(route, [...fixed, ...lowCost], "Económica"))
+        tryPlan(route, fixed, "Económica");
+    }
+    if (starters && options.size === 3) return [...options.values()];
+  }
+
+  // For a single city, tight budgets and fixed stops, vary the visits themselves.
+  if (options.size < 3 || (personal && t.route.length > 0)) {
+    for (const route of routes.slice(0, 8)) {
+      const extra = unique(route)
+        .flatMap(sights)
+        .filter((v) => !fixed.includes(v.id));
+      extra.sort(
+        (a, b) =>
+          Number(interests.includes(b.category)) -
+          Number(interests.includes(a.category)),
+      );
+      for (const v of extra.slice(0, 6)) {
+        tryPlan(route, [...fixed, v.id], "Económica");
+      }
+      if (fixed.length) tryPlan(route, fixed);
+      if (options.size >= 3 && !personal) break;
+    }
+  }
+  const sorted = [...options.values()].sort(rank);
+  const chosen: TravelOption[] = [];
+  const destinations = (x: TravelOption) => [...x.plan.t.route].sort().join();
+  while (sorted.length && chosen.length < 3) {
+    const similar = (x: TravelOption) =>
+      x.matched.length === sorted[0].matched.length &&
+      matchedCount(x) === matchedCount(sorted[0]);
+    let index = sorted.findIndex(
+      (x) =>
+        similar(x) && !chosen.some((y) => destinations(x) === destinations(y)),
+    );
+    if (index < 0)
+      index = sorted.findIndex(
+        (x) =>
+          similar(x) &&
+          !chosen.some((y) => x.plan.t.route.join() === y.plan.t.route.join()),
+      );
+    chosen.push(sorted.splice(Math.max(0, index), 1)[0]);
+  }
+  const covers = new Set<string>();
+  for (const choice of chosen) {
+    const exclusive = choice.visits.find(
+      (id) =>
+        !chosen.some((other) => other !== choice && other.visits.includes(id)),
+    );
+    if (exclusive) choice.cover = exclusive;
+    if (covers.has(choice.cover)) {
+      choice.cover =
+        choice.visits.find((id) => !covers.has(id)) ?? choice.cover;
+    }
+    covers.add(choice.cover);
+  }
+  return chosen;
+}

@@ -102,7 +102,15 @@ export function Header() {
           {nav.map(([name, I]) => (
             <button
               key={name}
-              aria-current={page === name ? "page" : undefined}
+              aria-current={
+                (page === "Gantt"
+                  ? "Mi itinerario"
+                  : page === "Curva S"
+                    ? "Presupuesto"
+                    : page) === name
+                  ? "page"
+                  : undefined
+              }
               onClick={() => go(name as Page)}
             >
               <I size={18} />

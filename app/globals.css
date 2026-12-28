@@ -391,6 +391,7 @@ nav small {
 .hero p {
   font-size: clamp(16px, 1.26vw, 19px);
   max-width: 570px;
+  text-wrap: balance;
   line-height: 1.55;
   color: #f5f9ff;
   margin: 16px 0 25px;
@@ -884,6 +885,10 @@ summary svg {
   height: 42px;
   min-width: 0;
 }
+.field select {
+  padding-block: 0;
+  line-height: normal;
+}
 .field input[type="range"] {
   padding: 0;
   height: 20px;
@@ -938,6 +943,15 @@ details[open] > summary {
 }
 .modal.wide {
   width: min(870px, 94vw);
+}
+.modal.route-modal {
+  width: min(1060px, 95vw);
+  background: var(--bg);
+}
+@media (min-width: 621px) and (max-width: 1020px) {
+  .hero .caption {
+    display: none;
+  }
 }
 .modal.full {
   padding: 0;

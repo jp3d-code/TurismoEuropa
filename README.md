@@ -23,11 +23,26 @@ Abre **Ejemplos y tutorial** con el signo de interrogación de la cabecera o des
 
 1. **Todavía no conozco Europa**. Elige un interés, abre dos fichas y pulsa Guardar en cada una. Desde Guardados, crea un plan con ambas. La primera y última ciudad establecen los extremos al optimizar. Puedes cambiar el orden con los controles del resumen.
 2. **Tengo una tarde libre en Madrid**. Sal de Atocha a las 15:00. El límite de las 18:00 con 15 minutos reservados permite regresar hasta las 17:45. El paseo a El Retiro ocupa 20 minutos de ida, 75 de visita y 20 de vuelta. El regreso estimado es a las 16:55, con 50 minutos adicionales antes del margen. Campo del Moro permite volver a las 17:19. Ambas visitas a pie tienen entrada libre. Abre Editar límites para cambiar la ciudad, señalar otro punto en el mapa o reservar tiempo para una clase o reunión. Si eliges Fin de semana revisa también el importe disponible.
-3. **Tengo días extra después de mi viaje**. Desde Lima, 15 días para dos viajeros y 4.000 € en total, sin vuelos intercontinentales. Madrid → Barcelona → París → Ámsterdam → Venecia → Roma. La ruta equilibrada da 2.757,80 € antes de añadir visitas de pago. Abre Comparar y selecciona una alternativa para cargarla en el simulador.
+3. **Tengo días extra después de mi viaje**. Desde Lima, 15 días para dos viajeros y 4.000 € en total, sin vuelos intercontinentales. Madrid → Barcelona → París → Ámsterdam → Venecia → Roma. La ruta equilibrada da 2.757,80 € antes de añadir visitas de pago. Abre **Ver 3 rutas** y selecciona una alternativa para ver el itinerario.
 
 El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la búsqueda y los filtros. Al pulsar Añadir a mi plan, la comparación permite conservar o modificar la ruta. La agenda presenta el detalle por día, permite editar actividades y avisa de los solapamientos. En una salida corta, los trayectos calculados, las clases y las reuniones se editan desde sus preferencias. Se pueden añadir actividades y quitar visitas. En Presupuesto puedes cambiar la moneda, los tipos de cambio y las partidas adicionales.
 
 ![Salidas desde Atocha con límite horario y de gasto](docs/capturas/05-madrid.png)
+
+## Rutas y entregables del viaje
+
+Pulsa **Ver 3 rutas** en Explorar. Para un viaje nuevo puedes ajustar la salida, los días, el número de viajeros y el presupuesto. Si ya tienes un recorrido se conservan las ciudades elegidas y los extremos. Cuando hay menos de tres opciones viables, la guía avisa y permite ajustar los límites.
+
+Marca tus intereses y añade los lugares imprescindibles. El selector muestra primero tus favoritos. Las rutas deben incluir todos los puntos obligatorios en su agenda. Se prioriza la variedad de intereses cubiertos, después el número de visitas afines y, entre alternativas similares, el costo y el tiempo de traslado. Puedes volver a la misma comparación mientras no edites el plan ni recargues la página.
+
+Elige una ruta. En **Mi itinerario** y **Presupuesto** encontrarás cuatro opciones.
+
+- **Cronograma PDF** con actividades, horas y costos por día.
+- **Diagrama de Gantt** con el viaje por etapas y el detalle por horas del día seleccionado.
+- **Presupuesto PDF** con el desglose de costos y el gasto acumulado previsto por día.
+- **Curva S** para comparar la previsión acumulada con los gastos que registres. Si el viaje tiene fecha de inicio, la comparación sigue el reloj del dispositivo. También puedes elegir el día y la hora manualmente.
+
+Los gastos reales se guardan solo en este navegador y quedan fuera del enlace compartido. Cada registro corresponde a una modalidad, fecha de inicio y recorrido. Las salidas cortas y los viajes por una sola ciudad se distinguen además por sus visitas.
 
 ## Salidas, presupuesto y navegación
 

@@ -150,10 +150,10 @@ function Hero() {
           <button
             className="ghost"
             type="button"
-            onClick={() => go("Simulador")}
+            onClick={() => set({ dialog: "compare" })}
           >
             <Route size={19} />
-            Armar mi viaje
+            Ver 3 rutas
           </button>
         </form>
         <div
@@ -173,6 +173,9 @@ function Hero() {
               </button>
             );
           })}
+          <button className="custom-trip" onClick={() => go("Simulador")}>
+            <Settings2 /> Armar mi viaje
+          </button>
         </div>
         <div className="caption">
           <MapPin size={16} />
@@ -212,9 +215,14 @@ function StudyTop() {
               {departure(s).name} · Ida y vuelta al mismo punto
             </p>
           </div>
-          <button className="primary" onClick={() => go("Simulador")}>
-            <Route /> Armar mi salida
-          </button>
+          <div className="row">
+            <button className="btn" onClick={() => open("compare")}>
+              <Route /> Ver 3 rutas
+            </button>
+            <button className="primary" onClick={() => go("Simulador")}>
+              <Settings2 /> Armar mi salida
+            </button>
+          </div>
         </div>
         <button className="window" onClick={() => open("study")}>
           <span>
