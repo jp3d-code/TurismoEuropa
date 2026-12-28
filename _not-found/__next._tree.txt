@@ -1,5 +1,5 @@
 :HL["/TurismoEuropa/_next/static/css/754675a0571b8594.css","style"]
-:HL["/TurismoEuropa/_next/static/css/3c287340f33a9e9f.css","style"]
+:HL["/TurismoEuropa/_next/static/css/13d6d05a1dd80faf.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"HX_gT6UMJu-RHNCsdDsx2","t":{"t":{"s":"","h":84,"c":"$Q1"}}}
+0:{"b":"BDzGbNqpgYnYi9Mfc_r88","t":{"t":{"s":"","h":84,"c":"$Q1"}}}
