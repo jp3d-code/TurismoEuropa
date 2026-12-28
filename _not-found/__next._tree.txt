@@ -2,4 +2,4 @@
 :HL["/TurismoEuropa/_next/static/css/3c287340f33a9e9f.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"LrWOurtGO2BT26v8_PXII","t":{"t":{"s":"","h":84,"c":"$Q1"}}}
+0:{"b":"HX_gT6UMJu-RHNCsdDsx2","t":{"t":{"s":"","h":84,"c":"$Q1"}}}
