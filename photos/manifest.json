@@ -191,6 +191,10 @@
     "src": "/photos/jardin-nacional.jpg",
     "alt": "Vista aérea del jardín Nacional de Atenas entre las calles de la ciudad."
   },
+  "jardines-vaticanos": {
+    "src": "/photos/jardines-vaticanos.jpg",
+    "alt": "Jardines de la Ciudad del Vaticano."
+  },
   "jet-eau": {
     "src": "/photos/jet-eau.jpg",
     "alt": "Chorro de agua a gran altura sobre el lago de Ginebra."
@@ -278,6 +282,10 @@
   "museo-ciencias": {
     "src": "/photos/museo-ciencias.jpg",
     "alt": "Estructura blanca del Museo de las Ciencias de Valencia a orillas del estanque."
+  },
+  "museos-vaticanos": {
+    "src": "/photos/museos-vaticanos.jpg",
+    "alt": "Frescos de la Galería de los Mapas en los Museos Vaticanos."
   },
   "naschmarkt": {
     "src": "/photos/naschmarkt.jpg",
@@ -406,6 +414,10 @@
   "san-marcos-zagreb": {
     "src": "/photos/san-marcos-zagreb.jpg",
     "alt": "Escudos de colores en el tejado de la iglesia de San Marcos de Zagreb."
+  },
+  "san-pedro": {
+    "src": "/photos/san-pedro.jpg",
+    "alt": "Fachada de la basílica de San Pedro al anochecer."
   },
   "san-siro": {
     "src": "/photos/san-siro.jpg",
