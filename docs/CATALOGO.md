@@ -1,22 +1,23 @@
 # Catálogo de TurismoEuropa
 
-**Revisión del 24 de diciembre de 2026.** Hay 124 lugares en 40 ciudades de 21 países. Las nueve categorías incluyen visitas a espacios universitarios y experiencias científicas, deportivas y culturales. Las duraciones y los gastos diarios por persona son parámetros de demostración. Las tarifas verificadas se refieren al tipo de visita descrito en cada ficha.
+**Revisión del 29 de diciembre de 2026.** Hay 127 lugares en 40 ciudades de 21 países. Las nueve categorías incluyen visitas a espacios universitarios y experiencias científicas, deportivas y culturales. Las duraciones y los gastos diarios por persona son parámetros de demostración. Las tarifas verificadas se refieren al tipo de visita descrito en cada ficha.
 
 ## Cobertura y datos pendientes
 
 | Indicador | Fichas |
 | --- | ---: |
-| Una fuente oficial enlazada y fechada | 55 |
-| Tarifa general en euros o gratuidad comprobada | 34 |
-| Acceso ordinario gratuito comprobado | 13 |
-| Condición de descuento documentada | 18 |
-| Gratuidad en una franja o día especial | 4 |
-| Información de acceso o reserva | 22 |
-| Ventana de visita ordinaria calculable sin fijar fecha | 24 |
+| Una fuente oficial enlazada y fechada | 58 |
+| Enlace adicional a la taquilla o reserva oficial | 9 |
+| Tarifa general en euros o gratuidad comprobada | 35 |
+| Acceso ordinario gratuito comprobado | 14 |
+| Condición de descuento documentada | 19 |
+| Gratuidad en una franja o día especial | 5 |
+| Información de acceso o reserva | 25 |
+| Ventana de visita ordinaria calculable sin fijar fecha | 25 |
 
-En 69 fichas queda pendiente enlazar una fuente oficial. En 90 falta una tarifa general comprobada en euros. Las dos cifras se superponen. Una oficina de turismo puede documentar una ruta peatonal sin especificar si hay cobros u horarios. Para Estocolmo y Oslo se indican tarifas en moneda local junto a las condiciones de descuento. Su conversión a euros sigue siendo demostrativa.
+En 69 fichas queda pendiente enlazar una fuente oficial. En 92 falta una tarifa general comprobada en euros. Las dos cifras se superponen. Una oficina de turismo puede documentar una ruta peatonal sin especificar si hay cobros u horarios. Para Estocolmo y Oslo se indican tarifas en moneda local junto a las condiciones de descuento. Su conversión a euros sigue siendo demostrativa.
 
-Los enlaces de la última columna abren la página que se usó para verificar información de esa visita. La fecha de consulta es la misma que en la revisión. La tabla cuenta las fichas con precio oficial y las que disponen de una ventana de visita ordinaria calculable antes de elegir fechas.
+Los enlaces de la última columna abren la página que se usó para verificar información de esa visita. En cada ficha figura la fecha de la última consulta, el 24 o el 29 de diciembre de 2026. La tabla cuenta las fichas con precio oficial y las que disponen de una ventana de visita ordinaria calculable antes de elegir fechas.
 
 | Ciudad | Lugares | Precio | Ventana | Fuentes oficiales por lugar |
 | --- | ---: | ---: | ---: | --- |
@@ -31,7 +32,7 @@ Los enlaces de la última columna abren la página que se usó para verificar in
 | Niza | 3 | 1 | 1 | [Museo Matisse](https://www.musee-matisse-nice.org/fr/informations-pratiques/) |
 | Londres | 4 | 3 | 2 | [Big Ben](https://www.visitlondon.com/things-to-do/sightseeing/london-attraction/bridge) · [Museo Británico](https://www.visitlondon.com/things-to-do/place/285709-british-museum) · [Museo de Ciencias de Londres](https://www.sciencemuseum.org.uk/visit) |
 | Edimburgo | 3 | 0 | 0 | [Castillo de Edimburgo](https://www.edinburghcastle.scot/plan-your-visit/opening-times/) |
-| Roma | 3 | 1 | 0 | [Coliseo](https://colosseo.it/biglietti/colosseo-foro-romano-palatino/) |
+| Roma | 6 | 2 | 1 | [Coliseo](https://colosseo.it/biglietti/colosseo-foro-romano-palatino/) · [Museos Vaticanos y Capilla Sixtina](https://www.museivaticani.va/content/museivaticani/es/organizza-visita/tariffe-e-biglietti.html) · [Jardines del Vaticano](https://www.museivaticani.va/content/museivaticani/es/patrimonio-naturale-archeologico/giardini.html) · [Basílica de San Pedro](https://www.basilicasanpietro.va/es/faq/cuanto-cuesta-la-entrada-a-la-basilica-de-san-pedro) |
 | Milán | 3 | 1 | 0 | [Museo de Ciencia y Tecnología Leonardo da Vinci](https://www.museoscienza.org/en/visiting) |
 | Venecia | 3 | 0 | 0 | [Gran Canal](https://www.veneziaunica.it/it/cosa-fare-a-venezia/monumenti-e-teatri/ponte-di-rialto) |
 | Florencia | 3 | 1 | 0 | [Galería de los Uffizi](https://www.uffizi.it/en/pages/tickets-fares) |
@@ -73,7 +74,7 @@ Los enlaces de la última columna abren la página que se usó para verificar in
 
 Ejecuta `node --import tsx --test tests/catalog.test.ts`. Las pruebas son locales y reproducibles incluso sin conexión.
 
-1. La [tabla de control](../tests/catalog.test.ts) compara cada ID, nombre y ciudad con una referencia geográfica externa. Se revisaron las 124 posiciones el 24 de diciembre de 2026. Se contrastaron artículos de la [API de coordenadas de Wikimedia](https://www.mediawiki.org/wiki/Extension:GeoData) con identificadores de [Wikidata](https://www.wikidata.org/), complementados con comprobaciones individuales. Los identificadores con prefijo Q se resuelven en Wikidata, por ejemplo [Q1131807, parque de El Retiro](https://www.wikidata.org/wiki/Q1131807).
+1. La [tabla de control](../tests/catalog.test.ts) compara cada ID, nombre y ciudad con una referencia geográfica externa. Se revisaron 124 posiciones el 24 de diciembre de 2026 y las tres del Vaticano el 29 de diciembre. El itinerario agrupa estas últimas en Roma para evitar un traslado interurbano. Las fichas indican que se encuentran en la Ciudad del Vaticano. Se contrastaron artículos de la [API de coordenadas de Wikimedia](https://www.mediawiki.org/wiki/Extension:GeoData) con identificadores de [Wikidata](https://www.wikidata.org/), complementados con comprobaciones individuales. Los identificadores con prefijo Q se resuelven en Wikidata, por ejemplo [Q1131807, parque de El Retiro](https://www.wikidata.org/wiki/Q1131807).
 2. La fuente de contraste del mirador de Santa Lucía es el [inventario de jardines de Portugal](https://pdn-patrimonia.unicaen.fr/iejp/portugal/PTIEJP_Lisboa.xml/PTIEJP_Lisboa_J57.html). Se consultó la cartografía de © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) a través de Mapcarta para [Pignasecca](https://mapcarta.com/N3969137393), [Triana](https://mapcarta.com/es/W696646033), [Banje](https://mapcarta.com/36418374), [Stortorget](https://mapcarta.com/26247494), [Cours Saleya](https://mapcarta.com/37391224) y [Piazza del Plebiscito](https://mapcarta.com/28376018). Estas fuentes se usan únicamente para ubicación e identidad.
 3. El marcador de un parque, un barrio o un paseo puede estar desplazado respecto a su centro. El límite ordinario del control es 300 m. Se justifican límites mayores para la Barceloneta (playa frente al barrio), Villa Borghese (lago frente al parque), East Side Gallery (mural lineal), el Gran Canal (puente de Rialto) y el Paseo de los Ingleses (tramo oriental). La referencia de Ginebra corresponde a la villa que contiene el museo.
 4. Las pruebas también detectan marcadores separados por menos de 25 m, nombres repetidos dentro de una ciudad, textos duplicados, errores de asignación a la ciudad más próxima y desvíos de más de 16 km del centro. Se exige un mínimo de tres lugares por ciudad, con más de un tipo de actividad y de precio. El catálogo de esta revisión no presentó duplicados. Estas comprobaciones permiten detectar regresiones. Para validar una entrada exacta, una rampa accesible o los límites administrativos haría falta cartografía detallada adicional.

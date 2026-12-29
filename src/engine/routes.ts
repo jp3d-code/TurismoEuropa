@@ -186,7 +186,8 @@ export function routeChoices(
   const matchedCount = (x: TravelOption) =>
     x.visits.filter((id) => interests.includes(place(id).category)).length;
   const score = (x: TravelOption) =>
-    x.sim.total / Math.max(t.budget, 1) + x.minutes / (t.days * 12 * 60);
+    x.sim.total / (t.budget || 100 * t.days * t.travelers) +
+    x.minutes / (t.days * 12 * 60);
   const rank = (a: TravelOption, b: TravelOption) =>
     b.matched.length - a.matched.length ||
     matchedCount(b) - matchedCount(a) ||

@@ -4,6 +4,7 @@ import { budgetBreakdown, budgetPDF } from "../src/services/export";
 import { simulate } from "../src/engine/schedule";
 import { dailyForecast } from "../src/engine/spending";
 import { example, withTrip } from "../src/models/plan";
+import { budgetDays } from "../src/services/agenda";
 
 test("El presupuesto cierra al céntimo por grupo, persona y día para las tres monedas", () => {
   for (const currency of ["EUR", "USD", "PEN"] as const) {
@@ -79,5 +80,55 @@ test("El desglose diario se pagina para viajes largos y acepta importes elevados
   assert.equal(summary.days.length, 60);
   assert.equal(summary.days.at(-1)?.cumulative, summary.total);
   const pdf = await budgetPDF(p, sim);
-  assert.equal(pdf.getNumberOfPages(), 5);
+  // Además del resumen y sus cuatro tablas se imprimen los conceptos.
+  assert.ok(pdf.getNumberOfPages() > 5 && pdf.getNumberOfPages() <= 15);
+});
+
+test("El detalle del grupo enumera cada gasto y cierra con la curva S sin asignar un presupuesto ficticio", () => {
+  for (const currency of ["EUR", "PEN", "USD"] as const) {
+    const p = withTrip(
+      {
+        ...example(0),
+        currency,
+        edits: {
+          "new-taxi": {
+            title: "Taxi al hotel",
+            day: 1,
+            start: 1100,
+            duration: 30,
+            price: 12.25,
+          },
+        },
+      },
+      {
+        budget: 0,
+        days: 5,
+        route: ["madrid", "paris"],
+        visits: ["prado", "louvre"],
+        tickets: { prado: 3 },
+        travelers: 2,
+        shopping: 13.37,
+      },
+    );
+    const sim = simulate(p);
+    const summary = budgetBreakdown(p, sim);
+    const days = budgetDays(p, sim);
+    assert.equal(summary.hasBudget, false);
+    assert.deepEqual(
+      days.map((d) => d.lines.reduce((sum, l) => sum + (l.cents ?? 0), 0)),
+      summary.days.map((d) => d.amount),
+    );
+    const names = days.flatMap((d) => d.lines.map((l) => l.title));
+    for (const title of [
+      "Desayuno",
+      "Almuerzo",
+      "Cena",
+      "Taxi al hotel",
+      "Museo del Prado · 3 entradas",
+      "Alojamiento en Madrid",
+      "Otros gastos y reserva",
+    ])
+      assert.ok(names.includes(title), title);
+    assert.ok(names.some((s) => s.includes("de Madrid a")));
+  }
 });

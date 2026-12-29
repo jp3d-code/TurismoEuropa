@@ -23,6 +23,7 @@ export function ClearRoute({
         route: [],
         optional: [],
         tickets: undefined,
+        transfers: undefined,
         calendar: calendar
           ? { ...calendar, startCity: "", returnCity: "" }
           : undefined,

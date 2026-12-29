@@ -10,7 +10,9 @@ function setup(page: Page) {
     form.getByRole("spinbutton", { name: "Días en la ciudad de " + stage });
   const compare = form.getByRole("button", { name: "Ver 3 rutas" });
   const nav = (name: string) =>
-    page.locator("nav").getByRole("button", { name, exact: true });
+    page
+      .locator("nav")
+      .getByRole("button", { name, exact: name !== "Explorar" });
   return { form, dialog, first, last, days, compare, nav };
 }
 

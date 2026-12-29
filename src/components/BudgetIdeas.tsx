@@ -41,9 +41,15 @@ export function BudgetIdeas({ sim }: { sim: Simulation }) {
         <span>
           <strong>Ideas para tu presupuesto</strong>
           <small>
-            {sim.costs.Alojamiento ? "Visitas y hospedaje" : "Visitas"} ·{" "}
-            {fmt(Math.abs(left), p)}
-            {left < 0 ? " por ajustar" : " disponibles"}
+            {Number.isFinite(left) ? (
+              <>
+                {sim.costs.Alojamiento ? "Visitas y hospedaje" : "Visitas"} ·{" "}
+                {fmt(Math.abs(left), p)}
+                {left < 0 ? " por ajustar" : " disponibles"}
+              </>
+            ) : (
+              "Visitas que encajan en tu horario"
+            )}
           </small>
         </span>
         <ChevronDown aria-hidden />
@@ -130,7 +136,7 @@ function Visits({ sim, id }: Props) {
                   ? "Sin gasto adicional previsto"
                   : (extra > 0 ? "+" : "") + fmt(extra, p)}
               </b>
-              <small>Quedarían {fmt(left, p)}</small>
+              {Number.isFinite(left) && <small>Quedarían {fmt(left, p)}</small>}
             </span>
             <button
               className="btn"

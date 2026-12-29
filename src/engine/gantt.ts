@@ -4,6 +4,8 @@ import { absolute, type Activity, type Simulation } from "./schedule";
 export const DAY = 1440;
 
 export const ganttTypes = {
+  etapa: { name: "Estancia", color: "#41658a" },
+  vuelo: { name: "Vuelo de regreso", color: "#7855b7" },
   trayecto: { name: "Traslados", color: "#368be0" },
   visita: { name: "Visitas", color: "#069784" },
   comida: { name: "Comidas", color: "#f59b33" },
@@ -28,12 +30,52 @@ export type Segment = {
   conflict: boolean;
 };
 
-export type GanttRow = {
+export type DayRange = {
   title: string;
   first: number;
   last: number;
+};
+
+export type GanttRow = DayRange & {
   segments: Segment[];
 };
+
+export type GanttStep = DayRange & { kind: string; conflict: boolean };
+type Stage = GanttRow & { steps: GanttStep[] };
+
+// Cada visita y cada conexión tiene su propia fila. Los dos turnos de un
+// compromiso forman un solo bloque, aunque haya salidas entre los turnos.
+function stageSteps(stage: Stage) {
+  let work: GanttStep | undefined;
+  for (const { activity, to, conflict } of stage.segments) {
+    const { kind, title, day } = activity;
+    if (
+      !["trayecto", "visita", "clase", "margen", "vuelo", "otro"].includes(kind)
+    )
+      continue;
+    const first = day - 1;
+    const last = Math.ceil(to / DAY) - 1;
+    if (kind === "clase" && work && first <= work.last + 1) {
+      work.last = Math.max(work.last, last);
+      work.conflict ||= conflict;
+      continue;
+    }
+    const step = {
+      first,
+      last,
+      conflict,
+      kind,
+      title:
+        kind === "vuelo"
+          ? "Vuelo a Latinoamérica"
+          : kind === "clase"
+            ? "Compromisos"
+            : title,
+    };
+    stage.steps.push(step);
+    if (kind === "clase") work = step;
+  }
+}
 
 // Los intervalos son semiabiertos. Un bloque que termina a medianoche no
 // añade un día. Si hay conflicto, conserva cada barra en su propia línea.
@@ -54,7 +96,10 @@ export function buildGantt(
   const short = p.mode === "study";
   const segments = sim.items
     .map((activity) => ({
-      activity,
+      activity:
+        !short && p.t.calendar && activity.kind === "margen"
+          ? { ...activity, kind: "vuelo" }
+          : activity,
       from: absolute(activity),
       to: absolute(activity) + activity.duration,
       conflict: sim.clashes.has(activity.id),
@@ -64,7 +109,7 @@ export function buildGantt(
     (n, s) => Math.max(n, Math.ceil(s.to / DAY)),
     p.t.days,
   );
-  const stages: GanttRow[] = [];
+  const stages: Stage[] = [];
   let nextDay = 0;
   if (!short) {
     sim.r.route.forEach((id, i) => {
@@ -75,6 +120,7 @@ export function buildGantt(
         first: nextDay,
         last: nextDay + length - 1,
         segments: [],
+        steps: [],
       });
       nextDay += length;
     });
@@ -88,7 +134,7 @@ export function buildGantt(
         : short
           ? city(p.s.base).name
           : "Día " + (d + 1);
-    stages.push({ title, first: d, last: d, segments: [] });
+    stages.push({ title, first: d, last: d, segments: [], steps: [] });
   }
   const days = stages.flatMap((stage) =>
     Array.from({ length: stage.last - stage.first + 1 }, (_, i) => {
@@ -141,5 +187,6 @@ export function buildGantt(
   // El descanso sigue en la etapa donde comenzó, incluso si cruza al día
   // de la siguiente parada. El detalle por horas sí se corta a medianoche.
   for (const s of segments) days[s.activity.day - 1].stage.segments.push(s);
+  for (const stage of stages) stageSteps(stage);
   return { stages, days, segments };
 }

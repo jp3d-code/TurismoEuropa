@@ -155,7 +155,12 @@ export function TravelForm({
           value={t.travelers}
           onChange={setTravelers}
         />
-        <Cash label="Presupuesto" value={t.budget} onChange={setBudget} />
+        <Cash
+          optional
+          label="Presupuesto"
+          value={t.budget}
+          onChange={setBudget}
+        />
       </div>
       {dated && (
         <div className={s.dated}>

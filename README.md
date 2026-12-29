@@ -1,6 +1,6 @@
 # TurismoEuropa
 
-[Abrir TurismoEuropa](https://jp3d-code.github.io/TurismoEuropa/). La guía ayuda a estudiantes y profesionales de Latinoamérica a planificar visitas entre clases, reuniones y competencias en Europa. Funciona sin cuenta, ubicación obligatoria, claves privadas ni APIs de pago. El catálogo local incluye **124 lugares de 40 ciudades en 21 países**, más una fotografía de portada y 124 fotografías de visitas.
+[Abrir TurismoEuropa](https://jp3d-code.github.io/TurismoEuropa/). La guía ayuda a estudiantes y profesionales de Latinoamérica a planificar visitas entre clases, reuniones y competencias en Europa. Funciona sin cuenta, ubicación obligatoria, claves privadas ni APIs de pago. El catálogo local incluye **127 lugares de 40 ciudades en 21 países**, más una fotografía de portada y 127 fotografías de visitas.
 
 ![Portada y primeras recomendaciones de TurismoEuropa](docs/capturas/01-explorar.png)
 
@@ -33,9 +33,11 @@ El selector de modalidad mantiene los favoritos. Explorar y Mapa comparten la b�
 
 En **Explorar**, con la modalidad **Viaje de varios días**, elige la ciudad de inicio y la ciudad europea desde donde sale el vuelo a Latinoamérica. En la portada indica las fechas, los días con compromisos en cada ciudad y el número de viajeros (uno por defecto). Si intercambias las ciudades, los días reservados se intercambian con ellas. También puedes elegir la misma ciudad para un circuito. Si aún desconoces las fechas, deja ambas en blanco para buscar por duración.
 
+En **Agregar ciudad** busca por nombre o país. Selecciona una visita o incluye la parada sin atracciones si vas a ver a familiares, por ejemplo. En Roma encontrarás los Museos Vaticanos y la Capilla Sixtina, los Jardines del Vaticano y la Basílica de San Pedro. Las fichas con venta oficial enlazan a la taquilla.
+
 Pulsa **Ver 3 rutas** y usa **Paradas intermedias** para incluir otra ciudad sin cambiar el inicio ni el regreso. Para elegir una visita concreta usa **Lugares imprescindibles**. Al cerrar el selector, volver o recargar la página, el mismo navegador conserva la búsqueda, incluidos los días reservados, las paradas y las visitas elegidas. Si dejas una ciudad sin seleccionar, revisa la que propone cada ruta.
 
-Si el presupuesto del grupo impide mostrar rutas, puedes probar el importe sugerido. La comparación respeta las ciudades, las fechas y los lugares imprescindibles. El plan actual se conserva hasta que elijas una ruta.
+El presupuesto en viajes de varios días es opcional. Puedes indicar el límite del grupo en el comparador, en **Mi itinerario** o en **Presupuesto**. Borra el importe para dejarlo sin límite. Si ya tenías un plan guardado, se respeta su importe. En salidas cortas, un límite de cero sigue indicando una salida gratuita.
 
 Indica los días completos de turismo y traslados, o introduce la fecha de llegada y la del vuelo. El calendario incluye ambas fechas. Resta los compromisos de trabajo, estudios o competencia al principio y al final y reserva el último día para volar. Por ejemplo, del 6 al 15 de abril hay diez días. Si reservas dos días en cada extremo, quedan cinco días de turismo y traslados. En los días de compromisos puedes habilitar visitas locales entre la hora elegida y las 20:00, o seleccionar **Sin salidas**.
 
@@ -45,11 +47,13 @@ Marca tus intereses y añade los lugares imprescindibles. El selector muestra pr
 
 En **Ver rutas en el mapa** compara las opciones por color o resalta una para ver sus paradas. Los trazos son orientativos. En **Mapa** alterna entre **Mi recorrido** y **Lugares**. Si hay menos de tres propuestas viables, ajusta los límites. **Limpiar recorrido** quita las paradas y actividades tras confirmar, y conserva favoritos, fechas, presupuesto y gastos guardados. El simulador permite deshacer el cambio.
 
+En **Comparar traslados**, dentro de **Mapa** o **Mi itinerario**, elige un tramo para ver el medio seleccionado y una segunda opción cuando sea viable. Compara el precio del grupo y la duración con esperas y accesos. **Elegir traslado** actualiza los tiempos y costos del plan. Los datos del modelo son orientativos. Comprueba las conexiones, horarios y tarifas con el operador.
+
 Al elegir una ruta, abre **Ajustar entradas por visita** en **Mi itinerario** o edita las cantidades en **Presupuesto**. De forma predeterminada se cuenta una entrada por viajero. Puedes cambiar cada cantidad sin modificar los importes de alojamiento y transporte del grupo. En **Mi itinerario** y **Presupuesto** encontrarás cuatro opciones.
 
-- **Cronograma PDF** con actividades, horas y costos por día.
-- **Diagrama de Gantt** con el viaje por etapas y el detalle por horas del día seleccionado.
-- **Presupuesto PDF** con el desglose de costos y el gasto acumulado previsto por día.
+- **Cronograma PDF** con un panorama por ciudad y el detalle de los días de turismo. Los compromisos consecutivos se agrupan y las visitas de las tardes libres se conservan.
+- **Diagrama de Gantt** con ciudades desplegables, visitas, traslados y el detalle por horas del día seleccionado.
+- **Presupuesto PDF** con los totales por categoría, el acumulado previsto y el detalle diario de comidas, alojamiento, actividades, entradas y transporte.
 - **Curva S** para comparar la previsión acumulada con los gastos que registres. Si el viaje tiene fecha de inicio, la comparación sigue el reloj del dispositivo. También puedes elegir el día y la hora manualmente. Al final, **Detalle de gastos por día** muestra el plan diario y compara la previsión con tus pagos hasta la hora seleccionada. Abre una fila para consultar las partidas y los pagos.
 
 Los gastos reales se guardan solo en este navegador y quedan fuera del enlace compartido. Cada registro corresponde a una modalidad, fecha de inicio y recorrido. Las salidas cortas y los viajes por una sola ciudad se distinguen además por sus visitas.

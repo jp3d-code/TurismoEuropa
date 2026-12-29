@@ -4,6 +4,7 @@ import { simulate } from "../src/engine/schedule";
 import { example, withTrip } from "../src/models/plan";
 import {
   itineraryDays,
+  itineraryStages,
   itineraryStops,
   travelDates,
 } from "../src/services/agenda";
@@ -52,7 +53,10 @@ test("En cada moneda, las actividades más la reserva suman el gasto diario del 
     const sim = simulate(p);
     const report = budgetBreakdown(p, sim);
     const days = itineraryDays(p, sim);
-    if (currency === "EUR") assert.equal(report.total, 84607);
+    if (currency === "EUR") {
+      assert.deepEqual(sim.r.daysByCity, [2, 4, 4]);
+      assert.equal(report.total, 82896);
+    }
     for (const d of days) {
       assert.equal(d.plan, report.days[d.day - 1].amount);
       assert.equal(
@@ -83,4 +87,39 @@ test("Se mantienen los títulos del viajero y las fechas al cruzar de año", () 
   const days = itineraryDays(p, simulate(p));
   assert.ok(days[0].entries.some((a) => a.title === title));
   assert.equal(travelDates({ ...p, date: "" }), "Fechas por definir");
+});
+
+test("El panorama agrupa los compromisos por estancia y conserva visitas y citas concretas", () => {
+  const p = withTrip(
+    {
+      ...plan,
+      edits: {
+        "new-cita": {
+          title: "Encuentro en la biblioteca",
+          day: 4,
+          start: 1080,
+          duration: 20,
+          price: 0,
+        },
+      },
+    },
+    { days: 17, calendar: { ...plan.t.calendar!, startDays: 10 } },
+  );
+  const stages = itineraryStages(itineraryDays(p, simulate(p)));
+  const start = stages[0];
+  assert.equal(start.range, "Días 1-10");
+  assert.equal(start.first.destination, "Madrid");
+  assert.deepEqual(
+    start.details.flatMap((d) => d.entries.map((a) => a.title)),
+    ["Museo del Prado", "Encuentro en la biblioteca"],
+  );
+  assert.equal(stages[1].first.day, 11);
+  assert.equal(stages[1].type, "Turismo");
+  assert.ok(
+    stages[1].details[0].entries.some((a) => a.title === "Desayuno en Madrid"),
+  );
+  assert.ok(stages[1].details[0].entries.some((a) => a.travel));
+  assert.equal(stages.at(-2)?.range, "Días 15-16");
+  assert.equal(stages.at(-2)?.first.destination, "París");
+  assert.equal(stages.at(-1)?.details[0].entries[0].flight, true);
 });

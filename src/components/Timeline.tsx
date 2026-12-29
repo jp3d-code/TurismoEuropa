@@ -14,7 +14,11 @@ import {
   BedDouble,
   Share2,
   Compass,
+  MapPinPlus,
+  ChevronDown,
 } from "lucide-react";
+import { dayKind } from "../engine/calendar";
+import { TransferPicker } from "./TransferPicker";
 import { useApp } from "../state/store";
 import {
   time,
@@ -151,11 +155,41 @@ export function Timeline({ sim }: { sim: Simulation }) {
   const cityDays = sim.r.route.flatMap((id, i) =>
     Array(sim.r.daysByCity[i]).fill(city(id).name),
   );
+  const blocks: number[][] = [];
+  for (const day of days) {
+    const current = blocks.at(-1);
+    if (
+      !student &&
+      current &&
+      dayKind(t, day) === "work" &&
+      dayKind(t, day - 1) === "work" &&
+      cityDays[day - 1] === cityDays[day - 2] &&
+      day !== t.days - (t.calendar?.endDays || 0)
+    ) {
+      current.push(day);
+    } else blocks.push([day]);
+  }
+  const addCity = (
+    <button className="btn" onClick={() => open("cities")}>
+      <MapPinPlus /> Agregar ciudad
+    </button>
+  );
   const edit = (id = "") => set({ dialog: "activity", activityId: id });
   return (
     <main className="wrap section">
       <div className="row apart">
-        <h1>Mi itinerario</h1>
+        <div>
+          <h1>Mi itinerario</h1>
+          {!student && !!t.route.length && (
+            <p className="itineraryCities">
+              <b>
+                {new Set(t.route).size}{" "}
+                {new Set(t.route).size === 1 ? "ciudad" : "ciudades"}
+              </b>{" "}
+              · {t.route.map((id) => city(id).name).join(" → ")}
+            </p>
+          )}
+        </div>
         <div className="row">
           {!!(t.route.length || t.visits.length || sim.items.length) && (
             <ClearRoute />
@@ -163,6 +197,7 @@ export function Timeline({ sim }: { sim: Simulation }) {
           <button className="btn" onClick={() => open("share")}>
             <Share2 /> Compartir
           </button>
+          {!student && addCity}
           <button className="btn" onClick={() => open("compare")}>
             <ArrowRightLeft /> Ver 3 rutas
           </button>
@@ -186,6 +221,9 @@ export function Timeline({ sim }: { sim: Simulation }) {
           <TicketQuantities sim={sim} collapsible />
           <Deliverables sim={sim} />
           {!student && t.calendar && <TravelSummary t={t} />}
+          {!student && t.route.length > 1 && (
+            <TransferPicker sim={sim} collapsible />
+          )}
           <BudgetIdeas sim={sim} />
           <div className="row apart subline">
             <div className="switch">
@@ -202,109 +240,153 @@ export function Timeline({ sim }: { sim: Simulation }) {
           </div>
           <div className={calendar ? "calendarWrap" : "columns itinerary"}>
             <section className={calendar ? "calendar" : "stack"}>
-              {days.map((day) => {
-                const date = addDate(p.date, day - 1);
+              {blocks.map((group) => {
+                const first = group[0],
+                  last = group.at(-1)!;
+                const cards = group.map((day) => {
+                  const date = addDate(p.date, day - 1);
+                  return (
+                    <div className="box day" key={day}>
+                      <h3>
+                        Día {day} ·{" "}
+                        {student ? city(s.base).name : cityDays[day - 1]}{" "}
+                        {date && (
+                          <small>
+                            {new Date(date + "T12:00").toLocaleDateString(
+                              "es-ES",
+                              {
+                                weekday: "short",
+                                day: "numeric",
+                                month: "short",
+                              },
+                            )}
+                          </small>
+                        )}
+                      </h3>
+                      {sim.items
+                        .filter((x) => x.day === day)
+                        .map((a) => {
+                          const I =
+                            a.kind === "clase"
+                              ? LockKeyhole
+                              : a.kind === "comida"
+                                ? Utensils
+                                : a.kind === "trayecto"
+                                  ? ArrowRight
+                                  : a.kind === "visita"
+                                    ? MapPin
+                                    : a.kind === "descanso"
+                                      ? BedDouble
+                                      : Clock3;
+                          return (
+                            <div
+                              className={
+                                "event " +
+                                a.kind +
+                                (sim.clashes.has(a.id) ? " conflict" : "")
+                              }
+                              key={a.id}
+                            >
+                              <b>{time(a.start)}</b>
+                              <span className="eventIcon">
+                                <I />
+                              </span>
+                              <div>
+                                {a.pid ? (
+                                  <button
+                                    className="textBtn"
+                                    onClick={() => detail(a.pid!)}
+                                  >
+                                    {a.title}
+                                  </button>
+                                ) : (
+                                  <strong>{a.title}</strong>
+                                )}
+                                <small>
+                                  {duration(a.duration)} · Hasta las{" "}
+                                  {clock(a.start + a.duration)}{" "}
+                                  {a.pid &&
+                                    " · " +
+                                      ticketCount(t, a.pid) +
+                                      (ticketCount(t, a.pid) === 1
+                                        ? " entrada "
+                                        : " entradas ")}
+                                  {a.pending && "· Por confirmar"}
+                                  {sim.clashes.has(a.id) && " · Solapamiento"}
+                                </small>
+                              </div>
+                              <div className="row">
+                                {a.kind !== "clase" && a.kind !== "margen" && (
+                                  <b>
+                                    {a.pid && place(a.pid).estimate === null
+                                      ? "Por confirmar"
+                                      : fmt(a.price, p)}
+                                  </b>
+                                )}
+                                {!a.locked && (
+                                  <button
+                                    className="icon"
+                                    title="Editar actividad"
+                                    onClick={() => edit(a.id)}
+                                  >
+                                    <Pencil />
+                                  </button>
+                                )}
+                                {(!a.locked || a.pid) && (
+                                  <button
+                                    title="Eliminar actividad"
+                                    className="icon"
+                                    onClick={() => remove(a)}
+                                  >
+                                    <Trash2 />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  );
+                });
+                if (student || dayKind(t, first) !== "work") return cards;
+                const highlights = sim.items.filter(
+                  (item) =>
+                    item.day >= first &&
+                    item.day <= last &&
+                    (item.pid ||
+                      item.kind === "otro" ||
+                      item.kind === "trayecto" ||
+                      sim.clashes.has(item.id)),
+                );
                 return (
-                  <div className="box day" key={day}>
-                    <h3>
-                      Día {day} ·{" "}
-                      {student ? city(s.base).name : cityDays[day - 1]}{" "}
-                      {date && (
+                  <details key={"work" + first} className="box workDays">
+                    <summary>
+                      <LockKeyhole />
+                      <span>
+                        <strong>
+                          {first === last
+                            ? "Día " + first
+                            : "Días " + first + " al " + last}{" "}
+                          · {cityDays[first - 1]}
+                        </strong>
                         <small>
-                          {new Date(date + "T12:00").toLocaleDateString(
-                            "es-ES",
-                            {
-                              weekday: "short",
-                              day: "numeric",
-                              month: "short",
-                            },
-                          )}
+                          Trabajo, estudios o competencia
+                          {t.calendar?.freeFrom
+                            ? " · Tardes libres desde las " +
+                              time(t.calendar.freeFrom)
+                            : ""}
                         </small>
-                      )}
-                    </h3>
-                    {sim.items
-                      .filter((x) => x.day === day)
-                      .map((a) => {
-                        const I =
-                          a.kind === "clase"
-                            ? LockKeyhole
-                            : a.kind === "comida"
-                              ? Utensils
-                              : a.kind === "trayecto"
-                                ? ArrowRight
-                                : a.kind === "visita"
-                                  ? MapPin
-                                  : a.kind === "descanso"
-                                    ? BedDouble
-                                    : Clock3;
-                        return (
-                          <div
-                            className={
-                              "event " +
-                              a.kind +
-                              (sim.clashes.has(a.id) ? " conflict" : "")
-                            }
-                            key={a.id}
-                          >
-                            <b>{time(a.start)}</b>
-                            <span className="eventIcon">
-                              <I />
-                            </span>
-                            <div>
-                              {a.pid ? (
-                                <button
-                                  className="textBtn"
-                                  onClick={() => detail(a.pid!)}
-                                >
-                                  {a.title}
-                                </button>
-                              ) : (
-                                <strong>{a.title}</strong>
-                              )}
-                              <small>
-                                {duration(a.duration)} · Hasta las{" "}
-                                {clock(a.start + a.duration)}{" "}
-                                {a.pid &&
-                                  " · " +
-                                    ticketCount(t, a.pid) +
-                                    (ticketCount(t, a.pid) === 1
-                                      ? " entrada "
-                                      : " entradas ")}
-                                {a.pending && "· Por confirmar"}
-                                {sim.clashes.has(a.id) && " · Solapamiento"}
-                              </small>
-                            </div>
-                            <div className="row">
-                              {a.kind !== "clase" && a.kind !== "margen" && (
-                                <b>
-                                  {a.pid && place(a.pid).estimate === null
-                                    ? "Por confirmar"
-                                    : fmt(a.price, p)}
-                                </b>
-                              )}
-                              {!a.locked && (
-                                <button
-                                  className="icon"
-                                  title="Editar actividad"
-                                  onClick={() => edit(a.id)}
-                                >
-                                  <Pencil />
-                                </button>
-                              )}
-                              {(!a.locked || a.pid) && (
-                                <button
-                                  title="Eliminar actividad"
-                                  className="icon"
-                                  onClick={() => remove(a)}
-                                >
-                                  <Trash2 />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
+                        {highlights.map((a) => (
+                          <small key={a.id}>
+                            Día {a.day} · {time(a.start)} · {a.title}
+                            {sim.clashes.has(a.id) && " · Solapamiento"}
+                          </small>
+                        ))}
+                      </span>
+                      <ChevronDown />
+                    </summary>
+                    {cards}
+                  </details>
                 );
               })}
             </section>
@@ -350,14 +432,30 @@ export function Timeline({ sim }: { sim: Simulation }) {
                   Gasto previsto<strong>{fmt(sim.total, p)}</strong>
                 </div>
               </div>
-              <p>
-                Disponible tras el plan ·{" "}
-                {fmt((student ? limit(s) : t.budget) - sim.total, p)}
-              </p>
+              {!student && (
+                <Cash
+                  label="Presupuesto del grupo"
+                  optional
+                  value={t.budget}
+                  onChange={(budget) => trip({ budget })}
+                />
+              )}
+              {(student || t.budget > 0) && (
+                <p>
+                  Disponible tras el plan ·{" "}
+                  {fmt((student ? limit(s) : t.budget) - sim.total, p)}
+                </p>
+              )}
               <Issues sim={sim} />
-              <button className="primary" onClick={() => go("Explorar")}>
-                <Compass /> Seguir explorando
-              </button>
+              {student ? (
+                <button className="primary" onClick={() => go("Explorar")}>
+                  <Compass /> Agregar visita
+                </button>
+              ) : (
+                <button className="primary" onClick={() => open("cities")}>
+                  <MapPinPlus /> Agregar otra ciudad
+                </button>
+              )}
               <button className="btn" onClick={() => go("Presupuesto")}>
                 Revisar presupuesto
               </button>

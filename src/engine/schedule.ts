@@ -472,7 +472,7 @@ export function simulate(p: Plan) {
     issues.push(
       "Falta margen entre la actividad adicional y la siguiente clase o reunión.",
     );
-  const budget = study ? limit(p.s) : p.t.budget;
+  const budget = study ? limit(p.s) : p.t.budget || Infinity;
   if (total > budget)
     issues.push(
       "Faltan " +

@@ -34,8 +34,12 @@ test("Desde la portada se comparan los destinos, fechas y viajeros sin perder el
   await expect(dialog.getByLabel("Llegada a Europa")).toHaveValue("2027-04-06");
   await expect(dialog.getByLabel("Vuelo de regreso")).toHaveValue("2027-04-15");
   await expect(dialog.getByLabel("Viajeros")).toHaveValue("2");
-  await expect(dialog.getByLabel("Presupuesto (EUR)")).toHaveValue("1000");
-  await dialog.getByRole("button", { name: /Probar con/ }).click();
+  const budget = dialog.getByLabel("Presupuesto (EUR)");
+  await expect(budget).toHaveValue("");
+  await expect(dialog.getByRole("article")).toHaveCount(3);
+  await budget.fill("1000");
+  await dialog.getByRole("button", { name: "Quitar límite" }).click();
+  await expect(budget).toHaveValue("");
   const options = dialog.getByRole("article");
   await expect(options).toHaveCount(3);
   for (const option of await options.all())

@@ -26,7 +26,7 @@ export default function Home() {
       ) : page === "Gantt" || page === "Curva S" ? (
         <DigitalReport sim={sim} />
       ) : (
-        <Explore />
+        <Explore sim={sim} />
       )}
       <Modals sim={sim} />
       {notice && (

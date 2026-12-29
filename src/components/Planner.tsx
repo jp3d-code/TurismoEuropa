@@ -166,17 +166,23 @@ function Summary({ sim }: { sim: Simulation }) {
         </button>
       </div>
       <Donut sim={sim} />
-      <div className="pair">
-        <div>
-          Presupuesto<strong>{fmt(budget, p)}</strong>
+      {student || budget ? (
+        <div className="pair">
+          <div>
+            Presupuesto<strong>{fmt(budget, p)}</strong>
+          </div>
+          <div>
+            Saldo
+            <strong className={balance < 0 ? "bad" : "good"}>
+              {fmt(balance, p)}
+            </strong>
+          </div>
         </div>
-        <div>
-          Saldo
-          <strong className={balance < 0 ? "bad" : "good"}>
-            {fmt(balance, p)}
-          </strong>
-        </div>
-      </div>
+      ) : (
+        <button className="textBtn" onClick={() => go("Presupuesto")}>
+          Definir presupuesto del grupo
+        </button>
+      )}
       <div className="stats">
         {metrics.map(([k, v]) => (
           <div key={k}>
@@ -548,12 +554,23 @@ export function Budget({ sim }: { sim: Simulation }) {
         </section>
         <section className="stack">
           <div className="box stack">
-            <h2 className={sim.total > budget ? "bad" : "good"}>
-              Saldo · {fmt(budget - sim.total, p)}
-            </h2>
+            {student || budget ? (
+              <h2 className={sim.total > budget ? "bad" : "good"}>
+                Saldo · {fmt(budget - sim.total, p)}
+              </h2>
+            ) : (
+              <h2>Presupuesto del grupo</h2>
+            )}
+            {!student && (
+              <small>
+                El límite es opcional. Deja el campo vacío para calcular el
+                viaje sin un tope de gasto.
+              </small>
+            )}
             <div className="pair">
               <Cash
                 label={student ? s.period : "Presupuesto"}
+                optional={!student}
                 value={student ? s.cap : budget}
                 onChange={(x) =>
                   student ? study({ cap: x }) : trip({ budget: x })
@@ -595,7 +612,7 @@ export function Budget({ sim }: { sim: Simulation }) {
               </button>
             )}
             <Issues sim={sim} />
-            {sim.total > budget && (
+            {(student || budget > 0) && sim.total > budget && (
               <div className="tip">
                 <strong>Cómo ahorrar</strong>
                 {savings.length ? (

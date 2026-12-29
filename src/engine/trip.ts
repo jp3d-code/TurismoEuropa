@@ -9,6 +9,8 @@ import {
   comfortByMode,
   effort,
   exposure,
+  resolveTransfer,
+  type Transfer,
   type Edge,
   type Mode,
   type Factors,
@@ -45,6 +47,7 @@ export const categories: Category[] = [
 export type Trip = {
   calendar?: TravelCalendar;
   tickets?: Record<string, number>;
+  transfers?: Transfer[];
   route: string[];
   optional: string[];
   visits: string[];
@@ -77,7 +80,8 @@ export const defaults: Trip = {
   visits: [],
   days: 7,
   travelers: 1,
-  budget: 1000,
+  // Para viajes de varios días, cero indica que aún no se eligió un tope.
+  budget: 0,
   modes: [...modes],
   profile: "Equilibrada",
   home: "",
@@ -277,6 +281,11 @@ function legFor(
   f: Factors,
   available: number,
 ) {
+  const selected = t.transfers?.find(
+    (choice) => choice.from === from && choice.to === to,
+  );
+  const fixed = selected && resolveTransfer(selected, t.modes);
+  if (fixed && minutes(fixed) <= available) return fixed;
   const wanted = paths(from, t.modes, f).get(to);
   if (!wanted) return [];
   if (minutes(wanted) <= available) return wanted;
@@ -387,8 +396,15 @@ function distribute(
     s.days += more;
     left -= more;
   }
+  // Los días sobrantes se aprovechan en las paradas turísticas. No alargar
+  // una estancia por trabajo si hay otras ciudades a las que dedicar tiempo.
+  const tourism = stays.filter(
+    (_, i) =>
+      !(i === 0 && t.calendar?.startDays) &&
+      !(i === stays.length - 1 && t.calendar?.endDays),
+  );
   while (left > 0) {
-    const best = stays.reduce((a, b) =>
+    const best = (tourism.length ? tourism : stays).reduce((a, b) =>
       a.target / a.days >= b.target / b.days ? a : b,
     );
     best.days++;
@@ -594,7 +610,7 @@ function evaluate(
   );
   const fare = sum(legs, price);
   const { total, costs } = expenses(t, stays, fare, entries);
-  if (total > t.budget)
+  if (t.budget > 0 && total > t.budget)
     reasons.push(
       "Faltan " + eur(total - t.budget) + " en el presupuesto del grupo.",
     );
@@ -646,7 +662,10 @@ function evaluate(
       Math.max(1, w.tourism + w.destinations),
   );
   const score =
-    f.cost * unit(total / Math.max(1, t.budget)) +
+    f.cost *
+      (t.budget
+        ? unit(total / t.budget)
+        : total / (total + 100 * t.days * t.travelers)) +
     f.time * unit(travel / (open * t.days)) +
     (f.strain * fatigue) / 100 +
     (f.risk * risk) / 100 -
@@ -672,7 +691,10 @@ function evaluate(
     feasible: reasons.length === 0,
     reasons,
     warnings,
-    savings: total > t.budget ? savingsFor(t, stays, fare, entries, total) : [],
+    savings:
+      t.budget && total > t.budget
+        ? savingsFor(t, stays, fare, entries, total)
+        : [],
   };
 }
 
@@ -714,7 +736,7 @@ function candidates(t: Trip, optimize: boolean) {
   for (const subset of optimize ? subsets(t) : [t.route]) {
     for (const route of optimize ? orders(t, subset, f) : [subset]) {
       const value = evaluate(t, route, f);
-      if (value.total > t.budget) {
+      if (t.budget && value.total > t.budget) {
         const cheaper = evaluate(t, route, f, cheapest);
         results.set(signature(cheaper), cheaper);
       }

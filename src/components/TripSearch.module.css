@@ -193,6 +193,19 @@
   font-size: 14px;
   font-weight: 650;
 }
+.commitments .addCity {
+  margin-left: auto;
+  border-color: var(--brand);
+  color: var(--brand);
+  min-height: 38px;
+  padding: 7px 16px;
+}
+@media (max-width: 750px) {
+  .commitments .addCity {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
 .commitments svg,
 .counter button {
   color: var(--brand);

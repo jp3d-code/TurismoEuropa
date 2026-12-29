@@ -18,7 +18,7 @@ async function capture(p: Page, file: string) {
   });
   await p.waitForTimeout(500);
   await p.screenshot({
-    path: "docs/capturas/" + file + ".png",
+    path: (process.env.QA_CAPTURE || "docs/capturas/") + file + ".png",
     animations: "disabled",
     style: ".toast{display:none!important}",
   });

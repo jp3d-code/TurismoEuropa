@@ -25,6 +25,7 @@ import { RoutePicker } from "./RoutePicker";
 import { Detail, CityCard, Proposal } from "./Details";
 import { ActivityForm } from "./Timeline";
 import { Examples } from "./Explore";
+import { CityPicker } from "./CityPicker";
 
 function Filters() {
   const { filters: f, filter, open, plan: p, study } = useApp();
@@ -334,7 +335,9 @@ function Share() {
       <div className="stack">
         <p>
           {candidate.t.days} días · {candidate.t.travelers} viajeros ·{" "}
-          {fmt(candidate.t.budget, candidate)}
+          {candidate.mode === "tour" && !candidate.t.budget
+            ? "Sin límite de gasto"
+            : fmt(candidate.t.budget, candidate)}
         </p>
         <p>
           {candidate.t.route.map((id) => city(id).name).join(" → ") ||
@@ -397,7 +400,8 @@ const titles = {
   activity: "Actividad",
   detail: "Ficha del lugar",
   city: "Conocer la ciudad",
-  proposal: "Impacto en tu plan",
+  cities: "Agregar ciudad",
+  proposal: "Propuesta de viaje",
   reset: "Reiniciar el plan",
   costs: "Gastos",
 };
@@ -444,6 +448,8 @@ export function Modals({ sim }: { sim: Simulation }) {
             <Detail />
           ) : d === "city" ? (
             <CityCard />
+          ) : d === "cities" ? (
+            <CityPicker />
           ) : d === "proposal" ? (
             <Proposal sim={sim} />
           ) : d === "context" ? (

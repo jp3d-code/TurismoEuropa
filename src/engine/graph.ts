@@ -136,6 +136,54 @@ function buildGraph() {
 
 const graph = buildGraph();
 
+export type Transfer = {
+  from: string;
+  to: string;
+  hops: { to: string; mode: Mode }[];
+};
+
+// Solo se guarda el recorrido elegido. Los tiempos y precios siempre se
+// vuelven a obtener del grafo, incluso al abrir un enlace compartido.
+export function resolveTransfer(choice: Transfer, modes: Mode[]) {
+  const result: Edge[] = [];
+  let from = choice.from;
+  for (const hop of choice.hops) {
+    if (!modes.includes(hop.mode)) return;
+    const link = graph
+      .get(from)
+      ?.find((e) => e.to === hop.to && e.mode === hop.mode);
+    if (!link || result.some((e) => e.from === link.to)) return;
+    result.push(link);
+    from = link.to;
+  }
+  if (result.length && from === choice.to) return result;
+}
+
+export function connections(
+  from: string,
+  to: string,
+  modes: Mode[],
+  available: number,
+) {
+  const result: Edge[][] = [];
+  for (const a of graph.get(from) ?? []) {
+    if (!modes.includes(a.mode) || a.total > available) continue;
+    if (a.to === to) {
+      result.push([a]);
+      continue;
+    }
+    for (const b of graph.get(a.to) ?? []) {
+      if (
+        b.to === to &&
+        modes.includes(b.mode) &&
+        a.total + b.total <= available
+      )
+        result.push([a, b]);
+    }
+  }
+  return result;
+}
+
 export const comfortByMode: Record<Mode, number> = {
   tren: 94,
   ferry: 80,

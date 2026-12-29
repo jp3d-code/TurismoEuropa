@@ -36,6 +36,8 @@ import {
 import { places, interests } from "../data/catalog";
 import { ClearRoute } from "./ClearRoute";
 import { TripSearch } from "./TripSearch";
+import { TransferPicker } from "./TransferPicker";
+import type { Simulation } from "../engine/schedule";
 import { planForStops, withEndpoints } from "../models/trip-query";
 import { outingWindows } from "../models/windows";
 import { useApp, blank, collections } from "../state/store";
@@ -285,7 +287,7 @@ export function Card({
     </article>
   );
 }
-export function Explore() {
+export function Explore({ sim }: { sim: Simulation }) {
   const {
     page,
     filter,
@@ -542,6 +544,7 @@ export function Explore() {
             </button>
           </div>
         )}
+        {map && !study && p.t.route.length > 1 && <TransferPicker sim={sim} />}
         <div className={map ? "split" : ""}>
           <div className="matches">
             {study && a.length > 0 && (

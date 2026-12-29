@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronDown,
   Minus,
+  MapPinPlus,
   PlaneLanding,
   PlaneTakeoff,
   Plus,
@@ -13,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { calendarError, tourismDays } from "../engine/calendar";
-import { addDate, city } from "../models/plan";
+import { addDate, city, fmt } from "../models/plan";
 import {
   middleStops,
   queryDays,
@@ -90,11 +91,13 @@ function TripDate({
 function WorkDays({
   atStart,
   id,
+  sameCity,
   value,
   change,
 }: {
   atStart?: boolean;
   id: string;
+  sameCity?: boolean;
   value: number;
   change: (n: number) => void;
 }) {
@@ -104,7 +107,7 @@ function WorkDays({
     <div className={s.counter}>
       <label htmlFor={"days-" + stage}>
         {id
-          ? "Días en " + city(id).name
+          ? "Días en " + city(id).name + (sameCity ? " al " + stage : "")
           : atStart
             ? "Días al inicio"
             : "Días al regreso"}
@@ -147,7 +150,7 @@ function WorkDays({
 }
 
 export function TripSearch() {
-  const { plan, tripQuery, set } = useApp();
+  const { plan, tripQuery, set, open } = useApp();
   const query = tripQuery ?? queryFromPlan(plan);
   const { startCity, returnCity, start, end, travelers, startDays, endDays } =
     query;
@@ -230,15 +233,27 @@ export function TripSearch() {
           </strong>
           <WorkDays
             atStart
-            id={startCity !== returnCity ? startCity : ""}
+            id={startCity}
+            sameCity={startCity === returnCity}
             value={startDays}
             change={(startDays) => change({ startDays })}
           />
           <WorkDays
-            id={startCity !== returnCity ? returnCity : ""}
+            id={returnCity}
+            sameCity={startCity === returnCity}
             value={endDays}
             change={(endDays) => change({ endDays })}
           />
+          <button
+            className={"btn " + s.addCity}
+            type="button"
+            onClick={() => {
+              submit(incomplete);
+              if (!incomplete && !error) open("cities");
+            }}
+          >
+            <MapPinPlus /> Agregar ciudad
+          </button>
         </div>
         <div className={s.actions}>
           <label className={s.field}>
@@ -264,7 +279,12 @@ export function TripSearch() {
           </button>
         </div>
       </div>
-      {(start || end || work > 0 || !!error || stops.length > 0) && (
+      {(start ||
+        end ||
+        work > 0 ||
+        !!error ||
+        stops.length > 0 ||
+        query.budget > 0) && (
         <div className={s.info}>
           {stops.length > 0 && (
             <strong>
@@ -277,6 +297,11 @@ export function TripSearch() {
                 ? "Selecciona la otra fecha para calcular tus días disponibles."
                 : availability(free, work))}
           </span>
+          {query.budget > 0 && (
+            <button type="button" onClick={() => change({ budget: 0 })}>
+              <X /> Quitar límite de {fmt(query.budget, plan)}
+            </button>
+          )}
           {(start || end) && (
             <button
               type="button"

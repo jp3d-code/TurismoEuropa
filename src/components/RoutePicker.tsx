@@ -106,6 +106,7 @@ function RouteOptions({
             { ...source, edits: {} },
             {
               route: [],
+              transfers: undefined,
               visits: [],
               optional: [],
               tickets: undefined,
@@ -193,7 +194,7 @@ function RouteOptions({
   // Identifica si solo el presupuesto impide la búsqueda. Nunca se cambia el
   // tope del viajero sin que lo pida y el plan se guarda al elegir la ruta.
   const suggestedBudget = useMemo(() => {
-    if (short || count || error) return null;
+    if (short || count || error || !origin.t.budget) return null;
     const candidates = routeChoices(
       withTrip(origin, { budget: 10_000_000 }),
       from,
@@ -299,6 +300,9 @@ function RouteOptions({
             onClick={() => change({ budget: suggestedBudget })}
           >
             Probar con {fmt(suggestedBudget, p)}
+          </button>
+          <button className="textBtn" onClick={() => change({ budget: 0 })}>
+            Quitar límite
           </button>
         </div>
       )}

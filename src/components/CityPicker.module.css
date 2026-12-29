@@ -1,0 +1,38 @@
+.list {
+  max-height: min(46dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 650;
+  text-align: left;
+}
+.list button:hover,
+.list button:focus-visible {
+  background: var(--bg);
+  color: var(--brand);
+}
+.list button span {
+  flex: 1;
+}
+.list small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 13px;
+}
+.list svg {
+  color: var(--brand);
+  width: 17px;
+}
+.list button > small {
+  max-width: 43%;
+}

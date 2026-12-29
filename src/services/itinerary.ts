@@ -1,115 +1,30 @@
-import type { jsPDF } from "jspdf";
-import { city, clock, time, type Plan } from "../models/plan";
+import {
+  pen,
+  left,
+  right,
+  width,
+  bottom,
+  ink,
+  wine,
+  muted,
+  line,
+  cream,
+  clay,
+  alert,
+  type Face,
+} from "./pdf-pen";
+import { addDate, city, clock, time, type Plan } from "../models/plan";
 import type { Simulation } from "../engine/schedule";
-import { itineraryDays, itineraryStops, travelDates } from "./agenda";
+import {
+  itineraryDays,
+  itineraryStages,
+  itineraryStops,
+  travelDates,
+} from "./agenda";
 import { budgetBreakdown, incomplete, printable } from "./pdf-common";
 import { drawRouteMap } from "./itinerary-map";
 
-const ink = "#302329",
-  muted = "#695B5A",
-  wine = "#791D41",
-  clay = "#AB4122",
-  alert = "#AC152A",
-  line = "#DECEC3",
-  cream = "#FAF1E5";
-const left = 16,
-  right = 194,
-  width = right - left,
-  bottom = 275,
-  runningTop = 29;
-type Face = "normal" | "bold" | "display" | "italic";
-
-function pen(doc: jsPDF) {
-  function font(size: number, face: Face = "normal") {
-    return doc
-      .setFont(
-        face === "display" || face === "italic" ? "times" : "helvetica",
-        face === "display" ? "normal" : face,
-      )
-      .setFontSize(size);
-  }
-  function wrap(
-    text: string,
-    max: number,
-    size: number,
-    face: Face = "normal",
-  ): string[] {
-    return text ? font(size, face).splitTextToSize(printable(text), max) : [];
-  }
-  function write(
-    text: string,
-    x: number,
-    y: number,
-    size: number,
-    color = ink,
-    face: Face = "normal",
-    align: "left" | "right" | "center" = "left",
-    max = width,
-  ) {
-    const value = printable(text);
-    const measured = font(size, face).getTextWidth(value);
-    if (measured > max) doc.setFontSize((size * max) / measured);
-    doc.setTextColor(color).text(value, x, y, { align });
-  }
-  function rule(
-    y: number,
-    color = line,
-    start = left,
-    finish = right,
-    weight = 0.22,
-  ) {
-    doc.setDrawColor(color).setLineWidth(weight).line(start, y, finish, y);
-  }
-  function caps(
-    text: string,
-    x: number,
-    y: number,
-    color = wine,
-    align: "left" | "right" = "left",
-  ) {
-    font(8, "bold")
-      .setTextColor(color)
-      .text(printable(text).toLocaleUpperCase("es"), x, y, {
-        align,
-        charSpace: 0.32,
-      });
-  }
-  function brand() {
-    // Avión de app/icon.svg en la paleta de impresión.
-    const x = left,
-      y = 10,
-      k = 0.175;
-    doc.setFillColor("#D45C31").lines(
-      [
-        [42, -17],
-        [-14, 40],
-        [-9, -15],
-        [-10, 8],
-        [2, -11],
-      ],
-      x + 3 * k,
-      y + 21 * k,
-      [k, k],
-      "F",
-      true,
-    );
-    doc.setFillColor(wine).lines(
-      [
-        [23, -15],
-        [-15, 18],
-        [-10, 8],
-      ],
-      x + 14 * k,
-      y + 26 * k,
-      [k, k],
-      "F",
-      true,
-    );
-    doc.setFillColor("#DB923A").circle(x + 7 * k, y + 40 * k, 3.5 * k, "F");
-    write("TurismoEuropa", left + 10, 16, 12, wine, "bold");
-  }
-  return { write, wrap, rule, caps, brand, font };
-}
+const runningTop = 29;
 
 export async function itineraryPDF(p: Plan, sim: Simulation) {
   const { jsPDF } = await import("jspdf");
@@ -233,9 +148,15 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
     left,
     69.5,
     46,
-    report.total > report.budget ? alert : wine,
+    report.hasBudget && report.total > report.budget ? alert : wine,
   );
-  pair("Presupuesto", money(report.budget), left + 48, 69.5, 46);
+  pair(
+    "Presupuesto",
+    report.hasBudget ? money(report.budget) : "Sin definir",
+    left + 48,
+    69.5,
+    46,
+  );
   if (manyCities) {
     await drawRouteMap(doc, ids, 118, 25, 76, 52);
   } else if (study) {
@@ -293,14 +214,15 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
       (warning.endsWith(" en el presupuesto del grupo.") ||
         warning.endsWith(" para esta salida.")) &&
       report.total > report.budget
-    )
-      note(
-        "El gasto previsto supera el presupuesto en " +
-          money(report.total - report.budget) +
-          ".",
-        true,
-      );
-    else note(warning, true);
+    ) {
+      if (report.hasBudget)
+        note(
+          "El gasto previsto supera el presupuesto en " +
+            money(report.total - report.budget) +
+            ".",
+          true,
+        );
+    } else note(warning, true);
   }
   if (study && sim.o.pending.length)
     note("Por confirmar · " + sim.o.pending.join(", "));
@@ -310,6 +232,42 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
   type Day = (typeof days)[number];
   const axis = 49,
     textX = 55;
+  const stages = itineraryStages(days);
+  if (!study && days.length > 1) {
+    const shortDate = (day: number) =>
+      addDate(p.date, day - 1)
+        .slice(5)
+        .split("-")
+        .reverse()
+        .join("/");
+    const stageHeader = () => {
+      rule(y, wine, left, right, 0.35);
+      write("Recorrido por ciudad", left, y + 9, 18, wine, "display");
+      y += 13;
+    };
+    ensure(13 + Math.min(stages.length, 2) * 9);
+    stageHeader();
+    for (const { first, last, range, type, work } of stages) {
+      if (y + 9 > bottom) {
+        head(true);
+        stageHeader();
+      }
+      if (work) doc.setFillColor(cream).rect(left, y, width, 9, "F");
+      write(range, left + 2, y + 5.8, 10, clay, "bold", "left", 29);
+      write(first.destination, textX, y + 5.8, 10.5, ink, "bold", "left", 51);
+      write(type, 109, y + 5.8, 10, ink, "normal", "left", 50);
+      if (p.date) {
+        const dates =
+          first === last
+            ? shortDate(first.day)
+            : shortDate(first.day) + " - " + shortDate(last.day);
+        write(dates, right - 2, y + 5.8, 9.5, muted, "normal", "right", 31);
+      }
+      y += 9;
+      rule(y);
+    }
+    y += 6;
+  }
   function dayHeader(day: Day, continued = false) {
     if (!continued && days.length > 1)
       doc.outline.add(
@@ -350,7 +308,8 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
     rule(y + 2.8);
     y += 3.6;
   }
-  for (const day of days) {
+  for (const day of stages.flatMap((stage) => stage.details)) {
+    const work = day.phase === "start" || day.phase === "end";
     const rows = day.entries.map((a) => {
       const face: Face = a.ticket || a.travel || a.flight ? "bold" : "normal";
       const titles = wrap(a.title, 77, 10.5, face);
@@ -376,7 +335,7 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
       };
     });
     const normal = 9,
-      endBlock = 15;
+      endBlock = work ? 8 : 15;
     const base =
       20.6 + endBlock + rows.reduce((sum, r) => sum + normal + r.extra, 0);
     const first = doc.getNumberOfPages() === 1 && day === days[0];
@@ -478,6 +437,10 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
       y += h;
     }
     rule(y);
+    if (work) {
+      y += endBlock;
+      continue;
+    }
     if (day.unassigned)
       write(
         "Otros gastos y reserva · " + money(day.unassigned),

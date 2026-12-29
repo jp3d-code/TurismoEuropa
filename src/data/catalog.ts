@@ -38,6 +38,7 @@ export type Place = {
   discount?: string;
   freeHours?: string;
   source?: string;
+  tickets?: { url: string; label?: string };
   checked?: string;
   access?: string;
 };
@@ -239,7 +240,7 @@ const geography = [
     "Roma Termini",
     41.901,
     12.5017,
-    "En la ribera del Tíber encontrarás antiguos foros a poca distancia de plazas barrocas. Separa un día para la Roma imperial y otro para sus barrios.",
+    "Reserva un día para la Roma imperial. Al otro lado del Tíber puedes visitar la Ciudad del Vaticano, con sus museos, jardines y la basílica de San Pedro.",
   ),
   city(
     "milan",
@@ -1229,6 +1230,48 @@ export const places: Place[] = [
     "Sigue los caminos de pinos y encinas hasta el pequeño lago y mira el templo de Esculapio en su isla.",
     "Desde Flaminio sube por el Pincio y sigue la señalización al laghetto.",
     "Parque exterior. La Galería Borghese y las barcas se pagan aparte.",
+  ),
+  visit(
+    "museos-vaticanos",
+    "roma",
+    "Museos Vaticanos y Capilla Sixtina",
+    "Musei Vaticani e Cappella Sistina",
+    41.9065,
+    12.4535,
+    "Arte",
+    180,
+    22,
+    "Sigue el perfil de Italia en los frescos de la Galería de los Mapas y busca la Creación de Adán en la bóveda de la Capilla Sixtina.",
+    "Desde el metro Ottaviano o Cipro, sigue las señales de Musei Vaticani hasta la entrada de Viale Vaticano.",
+    "Ciudad del Vaticano. Una sola entrada para los museos y la capilla el mismo día.",
+  ),
+  visit(
+    "jardines-vaticanos",
+    "roma",
+    "Jardines del Vaticano",
+    "Giardini Vaticani",
+    41.9031,
+    12.4506,
+    "Naturaleza",
+    120,
+    null,
+    "Entre fuentes, senderos y parterres de los Jardines Vaticanos, busca la cúpula de San Pedro entre las copas de los árboles.",
+    "Acude al punto de encuentro que indica tu reserva. El marcador señala los jardines, dentro del recinto del Vaticano.",
+    "Ciudad del Vaticano. Visita guiada con reserva. Si tu billete incluye los museos, evita pagar su entrada dos veces.",
+  ),
+  visit(
+    "san-pedro",
+    "roma",
+    "Basílica de San Pedro",
+    "Basilica di San Pietro in Vaticano",
+    41.9022,
+    12.4534,
+    "Arquitectura",
+    75,
+    0,
+    "Cruza la Plaza de San Pedro entre las columnas de Bernini. Dentro de la basílica, busca la Piedad de Miguel Ángel a la derecha de la entrada.",
+    "Desde la vía de la Conciliación llega a la plaza de San Pedro y sigue la fila del control de seguridad.",
+    "Ciudad del Vaticano. El acceso general a la basílica es gratuito. La subida a la cúpula se paga aparte.",
   ),
   visit(
     "duomo-milan",

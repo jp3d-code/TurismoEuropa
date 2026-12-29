@@ -57,7 +57,21 @@ test("Tres rutas completas y dos informes PDF con importes reproducibles", async
   await expect(
     page.getByRole("heading", { name: "Diagrama de Gantt" }),
   ).toBeVisible();
+  const chart = page.getByRole("region", { name: "Cronograma de alto nivel" });
+  const city = chart.getByRole("button", { name: /^París/ });
+  await expect(city).toHaveAttribute("aria-expanded", "false");
+  await city.press("Enter");
+  await expect(city).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    chart.getByRole("group", { name: "Actividades en París" }),
+  ).toContainText("Torre Eiffel");
   await capture(page, "gantt");
+  await button(page, "Desplegar todo").click();
+  await expect(
+    chart.getByRole("group", { name: "Actividades en Bruselas" }),
+  ).toContainText("París → Bruselas");
+  await button(page, "Contraer todo").click();
+  await expect(city).toHaveAttribute("aria-expanded", "false");
   await button(page, "Por horas").click();
   await button(page, "Día siguiente").click();
   await expect(page.getByLabel("Día del cronograma")).toHaveValue("2");

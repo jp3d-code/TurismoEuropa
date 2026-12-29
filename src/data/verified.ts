@@ -2,7 +2,13 @@ import type { Place } from "./catalog";
 
 type Evidence = Pick<
   Place,
-  "price" | "hours" | "opening" | "booking" | "discount" | "freeHours"
+  | "price"
+  | "hours"
+  | "opening"
+  | "booking"
+  | "discount"
+  | "freeHours"
+  | "tickets"
 > & {
   source: string;
   checked: string;
@@ -10,6 +16,24 @@ type Evidence = Pick<
 
 const madrid = "https://www.madridcitytourism.com/puntos-de-interes/";
 const checked = "2026-12-24";
+const ticketReview = "2026-12-29";
+// Domingos de apertura anunciados, incluidas las excepciones de marzo y diciembre.
+// https://www.museivaticani.va/content/dam/museivaticani/pdf/utilities/calendario_musei.pdf
+const vaticanSundays = new Set([
+  "2026-12-27",
+  "2027-01-31",
+  "2027-02-28",
+  "2027-03-21",
+  "2027-04-25",
+  "2027-05-30",
+  "2027-06-27",
+  "2027-07-25",
+  "2027-08-29",
+  "2027-09-26",
+  "2027-10-31",
+  "2027-11-28",
+  "2027-12-19",
+]);
 
 // Las horas de cálculo se limitan al tramo común en días ordinarios.
 // Omitir opening cuando el calendario requiera determinar la fecha o comprar un turno.
@@ -42,7 +66,8 @@ export const verified: Record<string, Evidence | undefined> = {
   "plaza-mayor": { source: madrid + "plaza-mayor-madrid", checked },
   prado: {
     source: madrid + "museo-del-prado",
-    checked,
+    checked: ticketReview,
+    tickets: { url: "https://entradas.museodelprado.es/" },
     price: 15,
     hours:
       "Lunes a sábado de 10:00 a 20:00, domingos y festivos hasta las 19:00. El 6 de enero y el 24 y 31 de diciembre cierra a las 14:00. Cierra el 1 de enero, 1 de mayo y 25 de diciembre.",
@@ -54,13 +79,20 @@ export const verified: Record<string, Evidence | undefined> = {
   eiffel: {
     source:
       "https://www.toureiffel.paris/es/preguntas/una-vez-en-el-sitio/se-puede-acceder-la-explanada-de-la-torre-eiffel-sin-pagar",
-    checked,
+    checked: ticketReview,
+    tickets: {
+      url: "https://ticket.toureiffel.paris/es",
+      label: "Entradas oficiales para subir",
+    },
     price: 0,
     booking: "La explanada y los jardines se visitan sin entrada.",
   },
   coliseo: {
     source: "https://colosseo.it/biglietti/colosseo-foro-romano-palatino/",
-    checked,
+    checked: ticketReview,
+    tickets: {
+      url: "https://ticketing.colosseo.it/es/eventi/24h-colosseo-foro-romano-palatino/",
+    },
     price: 18,
     booking: "Reserva obligatoria con hora de entrada al Coliseo.",
     discount:
@@ -68,7 +100,10 @@ export const verified: Record<string, Evidence | undefined> = {
   },
   "sagrada-familia": {
     source: "https://sagradafamilia.org/es/entrada-sagrada-familia",
-    checked,
+    checked: ticketReview,
+    tickets: {
+      url: "https://tickets.sagradafamilia.org/es/1-individual/4375-sagrada-familia",
+    },
     price: 26,
     booking: "Respeta la franja de entrada indicada en el billete.",
     discount:
@@ -92,7 +127,10 @@ export const verified: Record<string, Evidence | undefined> = {
   "camp-nou": {
     source:
       "https://www.fcbarcelona.es/es/entradas/camp-nou-experience/3044593/entrada-basica",
-    checked,
+    checked: ticketReview,
+    tickets: {
+      url: "https://www.fcbarcelona.es/es/entradas/camp-nou-experience/visitas-museo-barca",
+    },
     booking:
       "La entrada de museo de 11 a 64 años parte de 28 €. Comprueba el importe para tu fecha antes de comprar.",
   },
@@ -112,7 +150,8 @@ export const verified: Record<string, Evidence | undefined> = {
   },
   louvre: {
     source: "https://www.louvre.fr/es/visita/horario-y-tarifas",
-    checked,
+    checked: ticketReview,
+    tickets: { url: "https://ticket.louvre.fr/es" },
     price: 32,
     hours:
       "De 09:00 a 18:00, miércoles y viernes hasta las 21:00. Cierra los martes, el 1 de enero, el 1 de mayo y el 25 de diciembre. El 24 y el 31 de diciembre de 2026 cierra a las 17:00. Última admisión una hora antes del cierre.",
@@ -122,6 +161,47 @@ export const verified: Record<string, Evidence | undefined> = {
       "Gratis para menores de 18 años o menores de 26 residentes en el Espacio Económico Europeo. La tarifa de 22 € para nacionales o residentes del EEE exige acreditación. Para residentes se indica permiso de residencia o visado de más de tres meses.",
     freeHours:
       "Primer viernes del mes desde las 18:00, salvo julio y agosto, y el 14 de julio.",
+  },
+  "museos-vaticanos": {
+    source:
+      "https://www.museivaticani.va/content/museivaticani/es/organizza-visita/tariffe-e-biglietti.html",
+    checked: ticketReview,
+    tickets: { url: "https://tickets.museivaticani.va/" },
+    hours:
+      "De lunes a sábado de 08:00 a 20:00. Última entrada a las 18:00. Consulta los cierres y cambios de horario en el calendario oficial.",
+    booking:
+      "La estimación usa la tarifa de taquilla desde el 1 de enero de 2027 (22 €). Hasta el 31 de diciembre de 2026 son 20 €. La reserva en línea puede tener un recargo. Para visitar también los jardines, elige un billete combinado.",
+    discount:
+      "Tarifa de estudiante de 10 € en taquilla. Verifica los requisitos de edad y acreditación antes de reservar.",
+    freeHours:
+      "Domingos de apertura de 09:00 a 14:00, con último acceso a las 12:30. Suele ser el último domingo de mes. En marzo y diciembre de 2027 será el penúltimo.",
+  },
+  "jardines-vaticanos": {
+    source:
+      "https://www.museivaticani.va/content/museivaticani/es/patrimonio-naturale-archeologico/giardini.html",
+    checked: ticketReview,
+    tickets: {
+      url: "https://tickets.museivaticani.va/home/calendar/visit/VG-GiardMusei",
+      label: "Reservar jardines y museos",
+    },
+    booking:
+      "Elige fecha y número de visitantes en la taquilla oficial. Confirma el idioma, el recorrido y el precio combinado antes de comprar.",
+    hours: "Según el turno de tu visita guiada.",
+  },
+  "san-pedro": {
+    source:
+      "https://www.basilicasanpietro.va/es/faq/cuanto-cuesta-la-entrada-a-la-basilica-de-san-pedro",
+    checked: ticketReview,
+    tickets: {
+      url: "https://www.basilicasanpietro.va/es/products",
+      label: "Reserva opcional de pago",
+    },
+    price: 0,
+    booking:
+      "Para entrar gratis, haz la fila en la plaza. Si reservas una franja horaria de pago, se incluye la audioguía digital.",
+    hours:
+      "De 07:00 a 20:00. Último acceso a las 19:15, sujeto al aforo y a las filas de seguridad. Comprueba las celebraciones del día.",
+    opening: [420, 1200],
   },
   matisse: {
     source: "https://www.musee-matisse-nice.org/fr/informations-pratiques/",
@@ -491,6 +571,38 @@ export function openingOn(
       if (date === "2026-12-24" || date === "2026-12-31") return [540, 990];
       // Las salas se desalojan 30 minutos antes del cierre.
       return [540, dow === 3 || dow === 5 ? 1230 : 1050];
+    case "museos-vaticanos":
+    case "jardines-vaticanos": {
+      // Calendario oficial de los Museos Vaticanos. Las visitas guiadas requieren turno.
+      // https://www.museivaticani.va/content/museivaticani/es/info/orari-musei-vaticani.html
+      if (date < "2026-12-01" || date > "2027-12-31") return undefined;
+      if (
+        (dow === 0 && !vaticanSundays.has(date)) ||
+        [
+          "01-01",
+          "01-06",
+          "02-11",
+          "03-19",
+          "03-29",
+          "05-01",
+          "06-29",
+          "08-14",
+          "08-16",
+          "11-01",
+          "12-08",
+          "12-25",
+          "12-26",
+        ].includes(mmdd)
+      )
+        return null;
+      if (id === "jardines-vaticanos") return undefined;
+      // Se desalojan las salas media hora antes del cierre. Se limita la visita
+      // conjunta en las fechas con cierre anticipado de la Capilla Sixtina.
+      if (date === "2026-12-31") return [480, 870];
+      if (date === "2027-01-08") return [495, 960];
+      if (date === "2027-01-09") return [480, 840];
+      return dow === 0 ? [540, 810] : [480, 1170];
+    }
     case "matisse":
       if (dow === 2 || ["01-01", "05-01", "12-25"].includes(mmdd)) return null;
       if (dow === 0 && mmdd >= "03-22" && mmdd <= "04-25") return undefined;

@@ -29,6 +29,19 @@ const tripSchema = z.object({
     })
     .optional(),
   tickets: z.record(pid, positive(30)).optional(),
+  transfers: z
+    .array(
+      z.object({
+        from: cid,
+        to: cid,
+        hops: z
+          .array(z.object({ to: cid, mode: z.enum(modes) }))
+          .min(1)
+          .max(2),
+      }),
+    )
+    .max(41)
+    .optional(),
   route: z.array(cid).max(42),
   optional: z.array(cid).max(40),
   visits: z.array(pid).max(200),

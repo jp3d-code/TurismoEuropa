@@ -28,11 +28,8 @@ import {
 } from "../models/currency";
 import { outing, departure, limit, type Outing } from "../engine/outing";
 import { simulate, type Simulation } from "../engine/schedule";
-import { calculate, kmBetween } from "../engine/trip";
 import { Photo, Favorite, Location, demo, photoExists } from "./UI";
-import { addStop } from "../models/stops";
-import { proposalBase, propose, removeAt } from "./Settings";
-import { Issues } from "./Planner";
+import { propose, removeAt } from "./Settings";
 
 function CurrencyNote({ cityId }: { cityId: string }) {
   const currency = destinationCurrency(cityId);
@@ -205,6 +202,20 @@ export function Detail() {
         <CurrencyNote cityId={v.city} />
         <p>{v.description}</p>
         <b>{v.access}</b>
+        {v.tickets && (
+          <div className="row">
+            <a
+              className="btn apart"
+              href={v.tickets.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Ticket />
+              {v.tickets.label ?? "Comprar entradas oficiales"}
+              <ExternalLink />
+            </a>
+          </div>
+        )}
         {study ? (
           <Breakdown o={o} p={p} />
         ) : (
@@ -373,6 +384,7 @@ export function Proposal({ sim }: { sim: Simulation }) {
     plan: p,
     candidate,
     selectedCity: id,
+    page,
     update,
     open,
     set,
@@ -388,26 +400,8 @@ export function Proposal({ sim }: { sim: Simulation }) {
     candidate.t.route.includes(id) && !p.t.route.includes(id)
       ? id
       : candidate.t.route.find((x) => !p.t.route.includes(x));
-  const rows = [
-    ["Costo total", fmt(sim.total, p), fmt(next.total, p)],
-    [
-      "Saldo",
-      fmt(p.t.budget - sim.total, p),
-      fmt(candidate.t.budget - next.total, candidate),
-    ],
-    [
-      "Transporte",
-      duration(sim.r.travelHours * 60),
-      duration(next.r.travelHours * 60),
-    ],
-    ["Ciudades", new Set(p.t.route).size, new Set(candidate.t.route).size],
-    ["Días sugeridos", sim.r.recommendedDays, next.r.recommendedDays],
-    [
-      "Tiempo turístico",
-      duration(sim.r.tourismHours * 60),
-      duration(next.r.tourismHours * 60),
-    ],
-  ];
+  const cities = new Set(candidate.t.route).size;
+  const delta = next.total - sim.total;
   function confirm() {
     update(candidate!);
     set({ candidate: null });
@@ -418,43 +412,9 @@ export function Proposal({ sim }: { sim: Simulation }) {
         " · " +
         (student ? "Regreso " + time(o.back) : candidate!.t.days + " días"),
     );
-    if (visits.length) go("Mi itinerario");
+    if (visits.length || page === "Explorar" || page === "Mapa")
+      go("Mi itinerario");
   }
-  const loss = Math.max(
-    0,
-    sim.r.tourismHours -
-      next.r.tourismHours +
-      next.r.daysByCity.reduce(
-        (a, n, i) =>
-          candidate.t.route[i] === dest
-            ? a +
-              n *
-                Math.min(
-                  24 - p.t.sleep - 2.5,
-                  { Normal: 8, Tranquilo: 6, Intenso: 10 }[p.t.pace],
-                )
-            : a,
-        0,
-      ),
-  );
-  const alt = () => {
-    if (student) {
-      go("Explorar");
-      return;
-    }
-    const { t } = proposalBase();
-    const base = city(t.route[0] || id);
-    const options = [...new Set(places.map((v) => v.city))]
-      .filter((k) => k !== id && !t.route.includes(k))
-      .sort((a, b) => kmBetween(city(a), base) - kmBetween(city(b), base));
-    const best = options.find((k) => calculate(addStop(t, k)).feasible);
-    if (best) propose(best);
-    else {
-      open(null);
-      go("Simulador");
-      toast("Ajusta el presupuesto o añade días para sumar otra ciudad.");
-    }
-  };
   return (
     <div className="stack">
       <h3>
@@ -466,35 +426,45 @@ export function Proposal({ sim }: { sim: Simulation }) {
         <Breakdown o={o} p={p} />
       ) : (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th>Cambio</th>
-                <th>Actual</th>
-                <th>Propuesta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([label, a, b]) => (
-                <tr key={label}>
-                  <td>{label}</td>
-                  <td>{a}</td>
-                  <td>{b}</td>
-                </tr>
+          <div className="tip stack">
+            <b>{candidate.t.route.map((k) => city(k).name).join(" → ")}</b>
+            <span>
+              {cities} {cities === 1 ? "ciudad" : "ciudades"} ·{" "}
+              {candidate.t.days} {candidate.t.days === 1 ? "día" : "días"} ·{" "}
+              {candidate.t.travelers}{" "}
+              {candidate.t.travelers === 1 ? "viajero" : "viajeros"}
+            </span>
+          </div>
+          <div className="row apart">
+            <span>
+              {next.issues.some((x) => x.includes("parcial"))
+                ? "Subtotal conocido del grupo"
+                : "Total estimado del grupo"}
+            </span>
+            <strong>{fmt(next.total, candidate)}</strong>
+          </div>
+          {!!p.t.route.length && delta !== 0 && (
+            <small>
+              {delta > 0 ? "+" : ""}
+              {fmt(delta, candidate)} respecto a tu plan actual
+            </small>
+          )}
+          {next.issues.map((issue) => (
+            <p key={issue} className="alert">
+              {issue}
+            </p>
+          ))}
+          {!!next.r.warnings.length && (
+            <details>
+              <summary>Datos por confirmar ({next.r.warnings.length})</summary>
+              {next.r.warnings.map((warning) => (
+                <p key={warning}>{warning}</p>
               ))}
-            </tbody>
-          </table>
-          <p>{candidate.t.route.map((k) => city(k).name).join(" → ")}</p>
-          <strong>
-            {next.total >= sim.total ? "+" : ""}
-            {fmt(next.total - sim.total, p)} · Hasta{" "}
-            {duration(Math.min(loss, sim.r.tourismHours) * 60)} menos en otros
-            destinos
-          </strong>
-          <Issues sim={next} />
+            </details>
+          )}
         </>
       )}
-      {demo}
+      {student && demo}
       <div className="row">
         <button
           className="primary"
@@ -508,9 +478,6 @@ export function Proposal({ sim }: { sim: Simulation }) {
             : dest
               ? "Agregar ciudad"
               : "Confirmar visita"}
-        </button>
-        <button className="btn" onClick={alt}>
-          Buscar alternativa
         </button>
         <button className="textBtn" onClick={() => open(null)}>
           Cancelar

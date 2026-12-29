@@ -5,7 +5,7 @@ import { simulate, type Simulation } from "./schedule";
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 export const budgetLimit = (p: Plan) =>
-  p.mode === "study" ? limit(p.s) : p.t.budget;
+  p.mode === "study" ? limit(p.s) : p.t.budget || Infinity;
 
 export function destinations(p: Plan) {
   return [
@@ -70,6 +70,7 @@ export function stayIdea(p: Plan, sim: Simulation, id: string) {
   const rooms = sim.costs.Alojamiento;
   if (
     !rooms ||
+    !Number.isFinite(budgetLimit(p)) ||
     p.t.covered.includes("Alojamiento") ||
     (p.mode === "study"
       ? sim.o.unknown

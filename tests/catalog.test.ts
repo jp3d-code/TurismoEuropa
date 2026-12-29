@@ -8,8 +8,12 @@ import {
   type Place,
 } from "../src/data/catalog";
 import { verified } from "../src/data/verified";
+import { example, withTrip } from "../src/models/plan";
+import { addStop } from "../src/models/stops";
+import { discover } from "../src/services/discover";
+import { blank } from "../src/state/store";
 
-// Referencias externas de control, consultadas el 24/12/2026. Véase docs/CATALOGO.md.
+// Referencias externas de control del 24/12/2026 y 29/12/2026. Véase docs/CATALOGO.md.
 // Se comparan puntos de visita con lugares que pueden abarcar muchas hectáreas.
 // Cada fila contiene ID, ciudad, nombre español, referencia, latitud y longitud.
 // prettier-ignore
@@ -56,6 +60,9 @@ const control: [string, string, string, string, number, number][] = [
   ["old-college", "edimburgo", "Patio del Old College", "Q4283940", 55.9474, -3.1873],
   ["piazza-navona", "roma", "Plaza Navona", "Q463400", 41.899, 12.4731],
   ["villa-borghese", "roma", "Jardines de Villa Borghese", "Q678313", 41.91417, 12.49222],
+  ["museos-vaticanos", "roma", "Museos Vaticanos y Capilla Sixtina", "Q182955", 41.90639, 12.45444],
+  ["jardines-vaticanos", "roma", "Jardines del Vaticano", "Q42003", 41.90306, 12.45056],
+  ["san-pedro", "roma", "Basílica de San Pedro", "Q12512", 41.90222, 12.45342],
   ["duomo-milan", "milan", "Catedral de Milán", "Q18068", 45.46417, 9.19139],
   ["san-siro", "milan", "Estadio de San Siro", "Q133566", 45.47806, 9.12389],
   ["da-vinci", "milan", "Museo de Ciencia y Tecnología Leonardo da Vinci", "Q947082", 45.46302, 9.17124],
@@ -283,6 +290,46 @@ test("precio, descuento, reserva y horario oficial requieren una fuente fechada"
   assert.equal(get("plaza-mayor").price, undefined);
 });
 
+test("la búsqueda incluye el Vaticano en Roma sin duplicar la parada", () => {
+  const p = withTrip(example(2), { route: ["madrid", "paris"], visits: [] });
+  const ids = ["museos-vaticanos", "jardines-vaticanos", "san-pedro"];
+  const search = (q: string) =>
+    discover(p, { ...blank, q }).map(({ v }) => v.id);
+  const rome = search("Roma");
+  assert.ok(ids.every((id) => rome.includes(id)));
+  assert.deepEqual(search("Vaticano"), ids);
+  assert.deepEqual(search("capilla sixtina"), ["museos-vaticanos"]);
+  assert.deepEqual(search("jardines vaticanos"), ["jardines-vaticanos"]);
+  const trip = ids.reduce((t, id) => addStop(t, "roma", id), p.t);
+  assert.deepEqual(trip.route, ["madrid", "roma", "paris"]);
+  assert.deepEqual(trip.visits, ids);
+  assert.equal(verified["san-pedro"]?.price, 0);
+  assert.equal(
+    places.find((v) => v.id === "jardines-vaticanos")?.estimate,
+    null,
+  );
+});
+
+test("la taquilla oficial se enlaza por separado de las condiciones de acceso", () => {
+  const portals = {
+    prado: "entradas.museodelprado.es",
+    "sagrada-familia": "tickets.sagradafamilia.org",
+    "camp-nou": "www.fcbarcelona.es",
+    eiffel: "ticket.toureiffel.paris",
+    louvre: "ticket.louvre.fr",
+    coliseo: "ticketing.colosseo.it",
+    "museos-vaticanos": "tickets.museivaticani.va",
+    "jardines-vaticanos": "tickets.museivaticani.va",
+    "san-pedro": "www.basilicasanpietro.va",
+  };
+  for (const [id, host] of Object.entries(portals)) {
+    const v = places.find((v) => v.id === id);
+    assert.ok(v?.tickets && v.source && v.checked, id);
+    assert.notEqual(v.tickets.url, v.source);
+    assert.equal(new URL(v.tickets.url).origin, "https://" + host);
+  }
+});
+
 test("horarios de temporada, festivos y cierres condicionan la visita", () => {
   const hours = (id: string, day?: string) =>
     openingOn(
@@ -296,6 +343,15 @@ test("horarios de temporada, festivos y cierres condicionan la visita", () => {
   assert.deepEqual(hours("retiro", "2027-11-03"), [360, 1320]);
   assert.equal(hours("louvre", "2027-01-05"), null);
   assert.deepEqual(hours("louvre", "2027-01-06"), [540, 1230]);
+  assert.equal(hours("museos-vaticanos", "2027-01-06"), null);
+  assert.deepEqual(hours("museos-vaticanos", "2027-01-07"), [480, 1170]);
+  assert.deepEqual(hours("museos-vaticanos", "2027-01-09"), [480, 840]);
+  assert.equal(hours("museos-vaticanos", "2027-01-10"), null);
+  assert.deepEqual(hours("museos-vaticanos", "2027-03-21"), [540, 810]);
+  assert.equal(hours("museos-vaticanos", "2027-03-28"), null);
+  assert.equal(hours("jardines-vaticanos", "2027-05-01"), null);
+  assert.equal(hours("jardines-vaticanos", "2027-05-03"), undefined);
+  assert.equal(hours("museos-vaticanos", "2028-01-03"), undefined);
   assert.equal(hours("groeninge", "2027-02-20"), null);
   assert.equal(hours("copernico", "2027-01-11"), null);
   assert.equal(hours("murallas", "2026-12-25"), null);

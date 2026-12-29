@@ -5,7 +5,7 @@ import { feature } from "topojson-client";
 import atlas from "world-atlas/countries-50m.json";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import { cities, type Place } from "../data/catalog";
-import { city, place, type Plan } from "../models/plan";
+import { city, place, fmt, duration, type Plan } from "../models/plan";
 import { departure } from "../engine/outing";
 import { simulate, type Simulation } from "../engine/schedule";
 import type { TravelOption } from "../engine/routes";
@@ -326,7 +326,22 @@ export default function Geo({
           from.name +
           " → " +
           to.name +
-          (edge ? " · " + edge.mode + " · " + edge.km + " km" : "");
+          (edge
+            ? " · " +
+              edge.mode +
+              " · " +
+              edge.km +
+              " km · " +
+              duration(edge.total) +
+              " · " +
+              (t.covered.includes("Transporte")
+                ? "Cubierto"
+                : fmt(
+                    edge.price *
+                      (choices?.[route - 1]?.plan.t.travelers ?? t.travelers),
+                    p,
+                  ))
+            : "");
         const path = L.polyline(coords, {
           className: "trip-line route-" + route,
           weight: faded ? 3 : 4,
@@ -337,7 +352,8 @@ export default function Geo({
           interactive: !faded,
         })
           .addTo(lines)
-          .bindTooltip(title);
+          .bindTooltip(title)
+          .bindPopup(title);
         path.getElement()?.setAttribute("aria-label", title);
         if (length < 50 || faded) continue;
         const arrow = document.createElement("span");
@@ -529,6 +545,7 @@ export default function Geo({
     p,
     study,
     s,
+    t,
     detail,
     set,
     focus,

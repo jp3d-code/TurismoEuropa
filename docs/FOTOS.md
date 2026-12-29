@@ -1,6 +1,6 @@
 # Créditos fotográficos
 
-TurismoEuropa usa fotografías de Wikimedia Commons. Las licencias se consultaron el 24 de diciembre de 2026. La portada muestra Positano, en la costa amalfitana de Italia. Las demás imágenes ilustran fichas de lugares y ciudades. Cada enlace lleva a la página de la obra original, con su historial y atribución. Se conservan las licencias individuales en las versiones a escala y en los recortes de pantalla.
+TurismoEuropa usa fotografías de Wikimedia Commons. Las licencias se consultaron el 24 y el 29 de diciembre de 2026. La portada muestra Positano, en la costa amalfitana de Italia. Las demás imágenes ilustran fichas de lugares y ciudades. Cada enlace lleva a la página de la obra original, con su historial y atribución. Se conservan las licencias individuales en las versiones a escala y en los recortes de pantalla.
 
 | Archivo | Obra original | Autoría | Licencia |
 |---|---|---|---|
@@ -52,6 +52,7 @@ TurismoEuropa usa fotografías de Wikimedia Commons. Las licencias se consultaro
 | hero.jpg | [Positano-Amalfi Coast-Italy.jpg](https://commons.wikimedia.org/wiki/File:Positano-Amalfi_Coast-Italy.jpg) | Glen MacLarty | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | historia-ciencia.jpg | [Geneva - Musée d'histoire des sciences.jpg](https://commons.wikimedia.org/wiki/File:Geneva_-_Mus%C3%A9e_d%27histoire_des_sciences.jpg) | Tiia Monto | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | jardin-nacional.jpg | [Εθνικός Κήπος.jpg](https://commons.wikimedia.org/wiki/File:%CE%95%CE%B8%CE%BD%CE%B9%CE%BA%CF%8C%CF%82_%CE%9A%CE%AE%CF%80%CE%BF%CF%82.jpg) | Apaleutos25 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| jardines-vaticanos.jpg | [Giardini Vaticani.jpg](https://commons.wikimedia.org/wiki/File:Giardini_Vaticani.jpg) | Ambra75 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | jet-eau.jpg | [Jet d'Eau in Geneva.jpg](https://commons.wikimedia.org/wiki/File:Jet_d%27Eau_in_Geneva.jpg) | Oleg.o.lyamin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | kapitelplatz.jpg | [Kapitelplatz Salzburg mit Blick auf Burg.jpg](https://commons.wikimedia.org/wiki/File:Kapitelplatz_Salzburg_mit_Blick_auf_Burg.jpg) | Stefan Lorengel | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | kilmainham.jpg | [Kilmainham Jail.jpg](https://commons.wikimedia.org/wiki/File:Kilmainham_Jail.jpg) | Sean Munson, Wikipedia en inglés | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
@@ -74,6 +75,7 @@ TurismoEuropa usa fotografías de Wikimedia Commons. Las licencias se consultaro
 | mozart.jpg | [Salzburg, Getreidegasse 9, Mozarts Geburtshaus.jpg](https://commons.wikimedia.org/wiki/File:Salzburg%2C_Getreidegasse_9%2C_Mozarts_Geburtshaus.jpg) | Andreas Stiasny | [CC BY-SA 3.0 at](https://creativecommons.org/licenses/by-sa/3.0/at/deed.en) |
 | murallas.jpg | [Dubrovnik s 24.jpg](https://commons.wikimedia.org/wiki/File:Dubrovnik_s_24.jpg) | Miroslav.vajdic | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | museo-ciencias.jpg | [Museo Príncipe Felipe, Ciudad de las Artes y las Ciencias, Valencia, España, 2014-06-29, DD 56.JPG](https://commons.wikimedia.org/wiki/File:Museo_Pr%C3%ADncipe_Felipe%2C_Ciudad_de_las_Artes_y_las_Ciencias%2C_Valencia%2C_Espa%C3%B1a%2C_2014-06-29%2C_DD_56.JPG) | Diego Delso, delso.photo | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| museos-vaticanos.jpg | [Gallery of Maps • Galleria delle carte geografiche, Vatican Museums • Musei Vaticani (32924173438).jpg](https://commons.wikimedia.org/wiki/File:Gallery_of_Maps_%E2%80%A2_Galleria_delle_carte_geografiche,_Vatican_Museums_%E2%80%A2_Musei_Vaticani_%2832924173438%29.jpg) | Sonse | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | naschmarkt.jpg | [Naschmarkt Market Scene, Vienna.jpg](https://commons.wikimedia.org/wiki/File:Naschmarkt_Market_Scene%2C_Vienna.jpg) | Sandor Somkuti | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | nyhavn.jpg | [Nyhavn Copenhagen 2.jpg](https://commons.wikimedia.org/wiki/File:Nyhavn_Copenhagen_2.jpg) | kallerna | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | oceanario.jpg | [Lisboa June 2014-8a.jpg](https://commons.wikimedia.org/wiki/File:Lisboa_June_2014-8a.jpg) | Alvesgaspar | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
@@ -106,6 +108,7 @@ TurismoEuropa usa fotografías de Wikimedia Commons. Las licencias se consultaro
 | sagrada-familia.jpg | [SF octubre 26.jpg](https://commons.wikimedia.org/wiki/File:SF_octubre_26.jpg) | Canaan | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | san-marcos.jpg | [Piazza San Marco (Venice) at night-msu-2021-6449-.jpg](https://commons.wikimedia.org/wiki/File:Piazza_San_Marco_%28Venice%29_at_night-msu-2021-6449-.jpg) | Matthias Süßen | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | san-marcos-zagreb.jpg | [Zagreb Church of St. Mark (34411766366).jpg](https://commons.wikimedia.org/wiki/File:Zagreb_Church_of_St._Mark_%2834411766366%29.jpg) | Jorge Franganillo | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| san-pedro.jpg | [Basilica Sancti Petri blue hour.jpg](https://commons.wikimedia.org/wiki/File:Basilica_Sancti_Petri_blue_hour.jpg) | Jebulon | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | san-siro.jpg | [Stadio Meazza 2021 3.jpg](https://commons.wikimedia.org/wiki/File:Stadio_Meazza_2021_3.jpg) | Prelvini | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | santa-luzia.jpg | [Lisbao-Miradouro Santa Luzia.jpg](https://commons.wikimedia.org/wiki/File:Lisbao-Miradouro_Santa_Luzia.jpg) | Hansfotos | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | schonbrunn.jpg | [Wien - Schloss Schönbrunn.JPG](https://commons.wikimedia.org/wiki/File:Wien_-_Schloss_Sch%C3%B6nbrunn.JPG) | C.Stadler/Bwag | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |

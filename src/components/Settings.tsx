@@ -27,16 +27,19 @@ export function Cash({
   value,
   onChange,
   label,
+  optional,
 }: {
   value: number;
   onChange: (v: number) => void;
   label: string;
+  optional?: boolean;
 }) {
   const { plan: p } = useApp(),
     rate = p.rates[p.currency];
   return (
     <Num
       label={label + " (" + p.currency + ")"}
+      emptyLabel={optional ? "Sin límite" : undefined}
       step={0.01}
       max={10000000}
       value={value * rate}
@@ -359,7 +362,8 @@ export function Settings() {
         />
         {!student && (
           <Cash
-            label="Total"
+            label="Presupuesto"
+            optional
             value={t.budget}
             onChange={(budget) => trip({ budget })}
           />

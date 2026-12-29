@@ -40,6 +40,19 @@
 .mapPage {
   padding-top: 20px;
 }
+.mapPage > .row:first-child {
+  margin-bottom: 12px;
+}
+.mapPage:has(details[open]) .split .mapFrame {
+  height: clamp(350px, calc(100dvh - 512px), 640px);
+  min-height: 350px;
+}
+@media (max-width: 750px) {
+  .mapPage:has(details[open]) .split .mapFrame {
+    min-height: 300px;
+    height: 46dvh;
+  }
+}
 .split .gridCards {
   grid-template-columns: 1fr;
 }
@@ -304,6 +317,54 @@
   position: sticky;
   top: 18px;
 }
+.itineraryCities {
+  margin: 5px 0 10px;
+  font-size: 14px;
+}
+.itineraryCities b {
+  color: var(--brand);
+}
+.workDays {
+  padding: 19px;
+  min-width: 0;
+}
+.workDays summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.workDays summary::-webkit-details-marker {
+  display: none;
+}
+.workDays summary svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.workDays summary svg:last-child {
+  margin-left: auto;
+}
+.workDays[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.workDays strong {
+  font-size: 16px;
+}
+.workDays summary small {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.workDays .day {
+  padding: 16px 0;
+  border: none;
+  box-shadow: none;
+}
+.calendar .workDays {
+  align-self: start;
+}
 .day h3 {
   border-bottom: 1px solid var(--line);
   padding-bottom: 14px;
@@ -424,6 +485,9 @@
   }
 }
 @media (max-width: 1170px) {
+  .navCities {
+    display: none;
+  }
   nav button svg.lucide {
     display: none;
   }

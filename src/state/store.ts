@@ -38,6 +38,7 @@ export type Dialog =
   | "share"
   | "examples"
   | "city"
+  | "cities"
   | "tutorial"
   | "collection"
   | "point"

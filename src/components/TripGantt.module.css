@@ -1,5 +1,5 @@
 .gantt {
-  --axis: clamp(115px, 17%, 190px);
+  --axis: clamp(172px, 25%, 265px);
   border-radius: 18px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -36,6 +36,23 @@
 .controls h3 svg {
   color: var(--brand);
 }
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.overview button {
+  min-height: 42px;
+  flex-shrink: 0;
+  color: var(--brand);
+  font-weight: 700;
+}
+.overview button:hover {
+  text-decoration: underline;
+}
 .graph {
   margin-top: 16px;
 }
@@ -48,14 +65,14 @@
   padding: 0 12px;
   border-top: 1px solid var(--line);
 }
-.row:first-child {
+.graph > .row:first-child {
   border: 0;
   padding-bottom: 8px;
 }
 button.row:hover {
   background: var(--bg);
 }
-.row[aria-pressed="true"] {
+.row[aria-current="step"] {
   background: var(--tint);
   color: var(--brand);
   box-shadow: inset 3px 0 var(--brand);
@@ -85,6 +102,28 @@ button.row:hover {
 }
 .label small {
   margin-top: 1px;
+}
+.label strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.label svg {
+  color: var(--brand);
+}
+.row[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.step .label {
+  padding-left: 18px;
+  margin-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.step strong {
+  font-weight: 500;
+}
+.step .lane {
+  height: 12px;
 }
 .plot {
   position: relative;
@@ -153,6 +192,7 @@ button.row:hover {
   border-radius: 3px;
 }
 .detail {
+  scroll-margin-block: 85px;
   margin-top: 20px;
   padding: 14px 20px 6px;
   background: var(--bg);
@@ -206,7 +246,7 @@ button.row:hover {
 }
 @media (max-width: 680px) {
   .gantt {
-    --axis: 30%;
+    --axis: 43%;
     padding: 14px;
   }
   .header h2 {
@@ -214,6 +254,13 @@ button.row:hover {
   }
   .header p {
     font-size: 12px;
+  }
+  .overview {
+    font-size: 12px;
+  }
+  .step .label {
+    padding-left: 8px;
+    margin-left: 4px;
   }
   .row {
     padding-inline: 6px;
@@ -275,6 +322,7 @@ button.row:hover {
   .item {
     break-inside: avoid;
   }
+  .overview,
   .header > div:nth-child(2),
   .selector button {
     display: none;

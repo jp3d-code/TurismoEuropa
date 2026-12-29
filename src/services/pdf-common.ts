@@ -55,6 +55,7 @@ export function budgetBreakdown(p: Plan, sim: Simulation) {
   const shares = apportion(1000, costs);
   const cumulative = dailyForecast(p, sim).map(cents);
   return {
+    hasBudget: p.mode === "study" || p.t.budget > 0,
     budget: cents(budget),
     total,
     perPerson,

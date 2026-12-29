@@ -1,4 +1,5 @@
 import type { Activity, Simulation } from "../engine/schedule";
+import { dayKind } from "../engine/calendar";
 import { dailySpending, dayEnd } from "../engine/spending";
 import { ticketCount } from "../engine/tickets";
 import { addDate, duration, place, time, type Plan } from "../models/plan";
@@ -76,7 +77,7 @@ function activityName(p: Plan, a: Activity, where: string) {
   }
 }
 
-export function itineraryDays(p: Plan, sim: Simulation) {
+function agendaDays(p: Plan, sim: Simulation) {
   const study = p.mode === "study";
   const spend = dailySpending(p, sim, [], dayEnd(p.t.days)).days;
   const days = spend.map((d, i) => {
@@ -121,6 +122,9 @@ export function itineraryDays(p: Plan, sim: Simulation) {
       if (check === "") detail.push("Horario y precio por confirmar");
       const amount = a.price > 0 ? d.planned[charge++]?.cents : undefined;
       return {
+        kind: a.kind,
+        edited: !!p.edits[a.id],
+        count,
         title: flight
           ? "Vuelo a Latinoamérica desde " + d.destination
           : activityName(p, a, d.destination),
@@ -148,7 +152,103 @@ export function itineraryDays(p: Plan, sim: Simulation) {
           }),
         )
       : "";
-    return { ...d, location, date, entries };
+    const kind = study ? "tourism" : dayKind(p.t, d.day);
+    const phase: "start" | "end" | "flight" | "tourism" =
+      kind === "work"
+        ? d.day <= p.t.calendar!.startDays
+          ? "start"
+          : "end"
+        : kind;
+    return { ...d, location, date, entries, phase };
   });
-  return days.filter((d) => d.entries.length > 0);
+  return days;
+}
+
+export function itineraryDays(p: Plan, sim: Simulation) {
+  return agendaDays(p, sim).filter((d) => d.entries.length > 0);
+}
+
+type Day = ReturnType<typeof itineraryDays>[number];
+
+// Dos estancias en una misma ciudad pueden tener fines distintos. Los
+// compromisos de regreso y el vuelo no deben alargar la estancia inicial.
+export function itineraryStages(days: Day[]) {
+  const stages: { first: Day; last: Day; days: Day[] }[] = [];
+  for (const day of days) {
+    const prev = stages.at(-1);
+    if (
+      prev &&
+      prev.last.day + 1 === day.day &&
+      prev.last.destination === day.destination &&
+      prev.last.phase === day.phase
+    ) {
+      prev.last = day;
+      prev.days.push(day);
+    } else {
+      stages.push({ first: day, last: day, days: [day] });
+    }
+  }
+  return stages.map(({ first, last, days }) => {
+    const work = first.phase === "start" || first.phase === "end";
+    const range =
+      first === last
+        ? "Día " + first.day
+        : "Días " + first.day + "-" + last.day;
+    const type = {
+      start: "Compromisos al inicio",
+      end: "Compromisos al regreso",
+      tourism: "Turismo",
+      flight: "Vuelo de regreso",
+    }[first.phase];
+    // Las visitas de la tarde, los cambios manuales y las alertas siempre
+    // son relevantes, incluso durante una estancia de trabajo.
+    const details = work
+      ? days
+          .map((d) => ({
+            ...d,
+            entries: d.entries.filter(
+              (a) =>
+                a.ticket ||
+                a.travel ||
+                a.edited ||
+                a.conflict ||
+                a.kind === "otro",
+            ),
+          }))
+          .filter((d) => d.entries.length)
+      : days;
+    return { first, last, range, type, work, details };
+  });
+}
+
+// Usar los importes ya distribuidos en la curva conserva los céntimos
+// al cambiar de moneda e incluye la reserva aun en días sin actividades.
+export function budgetDays(p: Plan, sim: Simulation) {
+  return agendaDays(p, sim).map(
+    ({ day, destination, plan, entries, unassigned }) => {
+      const lines = entries
+        .filter(
+          (a) =>
+            a.amount != null ||
+            a.ticket ||
+            a.edited ||
+            (a.travel && !a.title.startsWith("A pie · ")) ||
+            a.kind === "comida" ||
+            a.kind === "descanso" ||
+            a.kind === "otro",
+        )
+        .map((a) => {
+          const quantity = a.count
+            ? " · " + a.count + (a.count === 1 ? " entrada" : " entradas")
+            : "";
+          return {
+            title: a.title + quantity,
+            cents: a.unknown ? null : (a.amount ?? 0),
+          };
+        });
+      if (unassigned)
+        lines.push({ title: "Otros gastos y reserva", cents: unassigned });
+      return { day, destination, plan, lines };
+    },
+  );
 }

@@ -114,7 +114,12 @@ export function Header() {
               onClick={() => go(name as Page)}
             >
               <I size={18} />
-              <span>{name}</span>
+              <span>
+                {name}
+                {name === "Explorar" && !study && (
+                  <span className="navCities"> ciudades</span>
+                )}
+              </span>
               {name === "Guardados" && saved.length > 0 && (
                 <small>{saved.length}</small>
               )}
@@ -174,6 +179,7 @@ export function Num({
   onChange,
   min = 0,
   max = 10000000,
+  emptyLabel,
   step = 1,
 }: {
   label: string;
@@ -181,13 +187,15 @@ export function Num({
   onChange: (v: number) => void;
   min?: number;
   max?: number;
+  emptyLabel?: string;
   step?: number;
 }) {
   return (
     <Field label={label}>
       <input
         type="number"
-        value={Math.round(value * 100) / 100}
+        placeholder={emptyLabel}
+        value={emptyLabel && !value ? "" : Math.round(value * 100) / 100}
         min={min}
         max={max}
         step={step}
