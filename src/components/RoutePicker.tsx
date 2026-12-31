@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowRight, Clock3, MapPin, Settings2, X } from "lucide-react";
 import { interests as categories, places } from "../data/catalog";
 import { city, clock, duration, fmt, place, withTrip } from "../models/plan";
@@ -9,13 +9,18 @@ import {
   withEndpoints,
   type TripQuery,
 } from "../models/trip-query";
-import { routeChoices } from "../engine/routes";
+import { routeComparison } from "../engine/routes";
 import { budgetLimit } from "../engine/recommendations";
 import { useApp } from "../state/store";
 import { CityOptions, Photo } from "./UI";
 import { ClearRoute } from "./ClearRoute";
 import { TravelForm } from "./TravelForm";
-import { RouteMap, legSummary, comparisonLabel } from "./RouteMap";
+import {
+  RouteMap,
+  legSummary,
+  comparisonLabel,
+  type RouteMapControls,
+} from "./RouteMap";
 import { calendarError, tourismDays } from "../engine/calendar";
 import { Compare } from "./Planner";
 import { RoutePreferences } from "./RoutePreferences";
@@ -194,23 +199,15 @@ function RouteOptions({
     );
   }, [p, short, fresh, days, budget, travelers, start, calendar, via]);
   const choices = useMemo(
-    () => (error ? [] : routeChoices(origin, from, { interests, required })),
+    () => (error ? [] : routeComparison(origin, from, { interests, required })),
     [origin, from, interests, required, error],
   );
   const count = choices.length;
-  // Identifica si solo el presupuesto impide la búsqueda. Nunca se cambia el
-  // tope del viajero sin que lo pida y el plan se guarda al elegir la ruta.
-  const suggestedBudget = useMemo(() => {
-    if (short || count || error || !origin.t.budget) return null;
-    const candidates = routeChoices(
-      withTrip(origin, { budget: 10_000_000 }),
-      from,
-      { interests, required },
-    );
-    if (!candidates.length) return null;
-    const estimate = Math.ceil(Math.max(...candidates.map((x) => x.sim.total)));
-    return estimate > origin.t.budget ? estimate : null;
-  }, [short, count, error, origin, from, interests, required]);
+  const map = useRef<RouteMapControls>(null);
+  const previews = choices.filter((x) => x.overBudget).length;
+  const suggestedBudget = previews
+    ? Math.ceil(Math.max(...choices.map((x) => x.sim.total)))
+    : null;
   const labels = choices.map((x, i) => ({
     name: "Ruta " + (i + 1),
     plan: x.plan,
@@ -298,19 +295,44 @@ function RouteOptions({
         </p>
       )}
       {suggestedBudget && (
-        <div className="tip row apart">
-          <span>
-            Con {fmt(budget, p)} para todo el grupo no hay rutas disponibles.
-          </span>
-          <button
-            className="btn"
-            onClick={() => change({ budget: suggestedBudget })}
-          >
-            Probar con {fmt(suggestedBudget, p)}
-          </button>
-          <button className="textBtn" onClick={() => change({ budget: 0 })}>
-            Quitar límite
-          </button>
+        <div className={styles.preview}>
+          <p aria-live="polite">
+            {previews === count
+              ? count === 1
+                ? "La ruta supera tu presupuesto."
+                : "Estas rutas superan tu presupuesto."
+              : previews === 1
+                ? "Una ruta supera tu presupuesto."
+                : previews + " rutas superan tu presupuesto."}{" "}
+            Tu límite sigue en <b>{fmt(budget, p)}</b>. Puedes comparar los
+            recorridos y ajustar el límite antes de elegir.
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => map.current?.reveal(0)}
+            >
+              <MapPin size={16} />{" "}
+              {count === 1
+                ? "Ver ruta en el mapa"
+                : "Ver " + count + " rutas en el mapa"}
+            </button>
+            <button
+              type="button"
+              className="textBtn"
+              onClick={() => change({ budget: suggestedBudget })}
+            >
+              Probar con {fmt(suggestedBudget, p)}
+            </button>
+            <button
+              type="button"
+              className="textBtn"
+              onClick={() => change({ budget: 0 })}
+            >
+              Quitar límite
+            </button>
+          </div>
         </div>
       )}
       {!short && (
@@ -356,11 +378,15 @@ function RouteOptions({
       )}
       <div className="row apart">
         <strong>
-          {count
+          {previews
             ? count === 1
-              ? "1 ruta disponible"
-              : count + " rutas disponibles"
-            : "Preferencias del recorrido"}
+              ? "1 ruta para comparar"
+              : count + " rutas para comparar"
+            : count
+              ? count === 1
+                ? "1 ruta disponible"
+                : count + " rutas disponibles"
+              : "Preferencias del recorrido"}
         </strong>
         <ClearRoute onClear={reset} draft={error ? undefined : origin} />
       </div>
@@ -383,27 +409,43 @@ function RouteOptions({
               : "Comparamos el costo y el tiempo de traslado para recomendarte una ruta."}
         </p>
       )}
-      {!error && !suggestedBudget && count < 3 && (
+      {!error && count < 3 && (
         <p className="alert">
           {count === 0
             ? "No hay rutas que encajen con estos límites."
             : count === 1
-              ? "Encontramos una ruta que encaja con el plan."
-              : "Encontramos dos rutas que encajan con el plan."}{" "}
+              ? "Encontramos una ruta para estas fechas."
+              : "Encontramos dos rutas para estas fechas."}{" "}
           Prueba con más tiempo, otro presupuesto o menos lugares
           imprescindibles.
         </p>
       )}
       {count > 0 && (
         <RouteMap
-          key={calendar.returnCity ? "anchored" : "open"}
+          ref={map}
+          key={previews || calendar.returnCity ? "anchored" : "open"}
           choices={choices}
-          initialOpen={!!origin.t.route.length || !!calendar.returnCity}
+          initialOpen={
+            !!previews || !!origin.t.route.length || !!calendar.returnCity
+          }
         />
       )}
       <div className={styles.options}>
         {choices.map(
-          ({ plan, sim, stops, minutes, modes, cover, visits, matched }, i) => {
+          (
+            {
+              plan,
+              sim,
+              stops,
+              minutes,
+              modes,
+              cover,
+              visits,
+              matched,
+              overBudget,
+            },
+            i,
+          ) => {
             const newCity = plan.t.route.filter(
               (id) => !p.t.route.includes(id),
             );
@@ -412,7 +454,10 @@ function RouteOptions({
               ? !sim.o.confirmed
               : sim.items.some((a) => a.pending);
             const recommended =
-              personal && i === 0 && (!interests.length || matched.length > 0);
+              !overBudget &&
+              personal &&
+              i === 0 &&
+              (!interests.length || matched.length > 0);
             return (
               <article key={name} className={styles.option} aria-label={name}>
                 <div className={styles.picture}>
@@ -471,22 +516,38 @@ function RouteOptions({
                       {pending ? "Estimado por confirmar" : "Total estimado"}
                     </small>
                   </div>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      chooseRoute(plan, {
-                        origin,
-                        from,
-                        interests,
-                        required,
-                        number: i + 1,
-                      });
-                      go("Mi itinerario");
-                      toast(name + " seleccionada · " + fmt(sim.total, plan));
-                    }}
-                  >
-                    Elegir ruta {i + 1} <ArrowRight size={17} />
-                  </button>
+                  {overBudget && (
+                    <p className={styles.excess}>
+                      Supera el límite en {fmt(overBudget, plan)}
+                    </p>
+                  )}
+                  {!short && (
+                    <button
+                      className={overBudget ? "btn" : "textBtn"}
+                      type="button"
+                      onClick={() => map.current?.reveal(i + 1)}
+                    >
+                      <MapPin size={16} /> Ver ruta {i + 1} en el mapa
+                    </button>
+                  )}
+                  {!overBudget && (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        chooseRoute(plan, {
+                          origin,
+                          from,
+                          interests,
+                          required,
+                          number: i + 1,
+                        });
+                        go("Mi itinerario");
+                        toast(name + " seleccionada · " + fmt(sim.total, plan));
+                      }}
+                    >
+                      Elegir ruta {i + 1} <ArrowRight size={17} />
+                    </button>
+                  )}
                 </div>
               </article>
             );

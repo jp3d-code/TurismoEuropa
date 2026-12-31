@@ -6,6 +6,8 @@ import { calendarError, tourismDays } from "./calendar";
 import { transferChoices } from "./transfers";
 
 export type TravelOption = {
+  /** Exceso en euros. Una vista previa nunca se aplica al itinerario. */
+  overBudget?: number;
   plan: Plan;
   sim: Simulation;
   minutes: number;
@@ -450,4 +452,26 @@ export function routeChoices(
     covers.add(choice.cover);
   }
   return chosen;
+}
+
+/** Conserva las opciones viables y sus números. Solo se relaja el precio
+ * para completar la vista previa, nunca las fechas ni las visitas. */
+export function routeComparison(
+  p: Plan,
+  from = "",
+  priorities?: Priorities,
+): TravelOption[] {
+  const choices = routeChoices(p, from, priorities);
+  if (p.mode !== "tour" || !p.t.budget || choices.length === 3) return choices;
+  const seen = new Set(choices.map(routeKey));
+  const previews = routeChoices(withTrip(p, { budget: 0 }), from, priorities);
+  for (const option of previews) {
+    const key = routeKey(option);
+    const overBudget = Math.round((option.sim.total - p.t.budget) * 100) / 100;
+    if (seen.has(key) || overBudget <= 0) continue;
+    choices.push({ ...option, overBudget });
+    seen.add(key);
+    if (choices.length === 3) break;
+  }
+  return choices;
 }

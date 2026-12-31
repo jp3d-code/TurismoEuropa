@@ -39,6 +39,8 @@ Pulsa **Ver 3 rutas** y usa **Paradas intermedias** para incluir otra ciudad sin
 
 El presupuesto en viajes de varios días es opcional. Puedes indicar el límite del grupo en el comparador, en **Mi itinerario** o en **Presupuesto**. Borra el importe para dejarlo sin límite. Si ya tenías un plan guardado, se respeta su importe. En salidas cortas, un límite de cero sigue indicando una salida gratuita.
 
+Si el presupuesto deja menos de tres opciones, el mapa puede mostrar también recorridos que lo superan. Primero aparecen los que puedes elegir con tu límite. Las vistas previas indican cuánto falta para cada alternativa y respetan las fechas, los compromisos y los lugares imprescindibles. Pulsa **Todas** o el número de una ruta para cambiar la vista. Ver el mapa conserva el presupuesto. Para elegir una opción que lo supera, ajusta el importe o pulsa **Quitar límite**.
+
 Indica los días completos de turismo y traslados, o introduce la fecha de llegada y la del vuelo. El calendario incluye ambas fechas. Resta los compromisos de trabajo, estudios o competencia al principio y al final y reserva el último día para volar. Por ejemplo, del 6 al 15 de abril hay diez días. Si reservas dos días en cada extremo, quedan cinco días de turismo y traslados. En los días de compromisos puedes habilitar visitas locales entre la hora elegida y las 20:00, o seleccionar **Sin salidas**.
 
 Las propuestas deben llevarte a la ciudad de regreso antes del primer compromiso final y, como máximo, la víspera del vuelo. Los tiempos y tarifas son estimaciones. Confirma los horarios, el traslado al aeropuerto y los tiempos de embarque con los operadores. Los vuelos intercontinentales no están incluidos.

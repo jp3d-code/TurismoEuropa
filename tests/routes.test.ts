@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { example, withTrip } from "../src/models/plan";
-import { routeChoices } from "../src/engine/routes";
+import { routeChoices, routeComparison, routeKey } from "../src/engine/routes";
 import { simulate } from "../src/engine/schedule";
 import { emptyCalendar } from "../src/engine/calendar";
 import { calculate } from "../src/engine/trip";
@@ -66,6 +66,56 @@ test("El inicio ofrece tres recorridos para un viaje, una ciudad o una salida co
     routeChoices(example(0), "roma").every((x) => x.plan.t.route[0] === "roma"),
   );
 });
+test("Un tope bajo permite ver tres rutas sin aplicar otro presupuesto", () => {
+  const input = withTrip(
+    { ...example(0), date: "2026-12-31" },
+    {
+      calendar: {
+        ...emptyCalendar,
+        startCity: "madrid",
+        returnCity: "madrid",
+        startDays: 6,
+        endDays: 4,
+      },
+      days: 26,
+      travelers: 1,
+      budget: 1000,
+    },
+  );
+  const preferences = { required: ["piazza-navona"], interests: [] };
+  const results = routeComparison(input, "madrid", preferences);
+  assert.equal(input.t.budget, 1000);
+  assert.equal(routeChoices(input, "madrid", preferences).length, 0);
+  assert.equal(new Set(results.map(routeKey)).size, 3);
+  for (const item of results) {
+    assert.equal(item.stops[0], "Madrid");
+    assert.equal(item.stops.at(-1), "Madrid");
+    assert.ok(item.visits.includes("piazza-navona"));
+    assert.equal(
+      item.overBudget,
+      Math.round((item.sim.total - 1000) * 100) / 100,
+    );
+    assert.deepEqual(item.sim.issues, []);
+  }
+  const partial = withTrip(input, { budget: 1790 });
+  const valid = routeChoices(partial, "madrid", preferences);
+  const comparison = routeComparison(partial, "madrid", preferences);
+  assert.ok(valid.length > 0 && valid.length < 3);
+  assert.deepEqual(
+    comparison.filter((x) => !x.overBudget).map(routeKey),
+    valid.map(routeKey),
+  );
+  assert.equal(new Set(comparison.map(routeKey)).size, 3);
+  assert.deepEqual(
+    routeComparison(withTrip(input, { days: 10 }), "madrid", preferences),
+    [],
+  );
+  assert.deepEqual(
+    routeComparison(withTrip(input, { modes: [] }), "madrid", preferences),
+    [],
+  );
+});
+
 test("No se inventan rutas para llegar a tres si no caben en el presupuesto", () => {
   assert.equal(routeChoices(withTrip(example(2), { budget: 1 })).length, 0);
   assert.equal(routeChoices(withTrip(example(2), { modes: [] })).length, 0);

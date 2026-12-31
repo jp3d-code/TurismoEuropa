@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { routeChoices, routeKey, travelOption } from "../engine/routes";
+import { routeComparison, routeKey, travelOption } from "../engine/routes";
 import { simulate, type Simulation } from "../engine/schedule";
 import { fmt } from "../models/plan";
 import { useApp } from "../state/store";
@@ -26,12 +26,15 @@ export function TripMap({ sim }: { sim: Simulation }) {
     [plan, routeSearch],
   );
   const choices = useMemo(() => {
-    const options = routeChoices(search.origin, search.from, search);
+    const options = routeComparison(search.origin, search.from, search);
     if (!search.manual) return options;
     const current = travelOption(
       search.origin,
       search.origin === plan ? sim : simulate(search.origin),
     );
+    const budget = search.origin.t.budget;
+    if (budget && current.sim.total > budget)
+      current.overBudget = current.sim.total - budget;
     return [
       current,
       ...options.filter((v) => routeKey(v) !== routeKey(current)),
@@ -54,11 +57,13 @@ export function TripMap({ sim }: { sim: Simulation }) {
           );
         }}
       />
-      {choices.length < 3 && (
+      {(choices.length < 3 || choices.some((x) => x.overBudget)) && (
         <div className={styles.advice}>
           <span>
-            {sim.issues[0] ??
-              "Con estas fechas, visitas y medios de transporte hay menos de tres recorridos distintos."}
+            {choices.some((x) => x.overBudget)
+              ? "Puedes ver las rutas que superan el presupuesto. Para elegirlas, ajusta el límite del grupo."
+              : (sim.issues[0] ??
+                "Con estas fechas, visitas y medios de transporte hay menos de tres recorridos distintos.")}
           </span>
           <button className="textBtn" onClick={() => open("compare")}>
             Ajustar viaje
