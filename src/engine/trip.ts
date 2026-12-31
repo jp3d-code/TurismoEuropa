@@ -286,6 +286,17 @@ function legFor(
   );
   const fixed = selected && resolveTransfer(selected, t.modes);
   if (fixed && minutes(fixed) <= available) return fixed;
+  // En el regreso, favorecer un enlace directo antes del día del vuelo.
+  // La segunda pasada por presupuesto conserva la alternativa económica.
+  if (t.calendar?.returnCity === to && f !== cheapest) {
+    for (const mode of ["avión", "tren"] as const) {
+      const direct = resolveTransfer(
+        { from, to, hops: [{ to, mode }] },
+        t.modes,
+      );
+      if (direct && minutes(direct) <= available) return direct;
+    }
+  }
   const wanted = paths(from, t.modes, f).get(to);
   if (!wanted) return [];
   if (minutes(wanted) <= available) return wanted;

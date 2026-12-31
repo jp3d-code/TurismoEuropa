@@ -70,27 +70,42 @@ export const blank = {
   onlyKnown: false,
 };
 type Filters = typeof blank;
+const searchSchema = z.object({
+  origin: schema,
+  from: z.string(),
+  interests: z.array(z.string()),
+  required: z.array(z.string()).max(200),
+  number: z.number().int().min(1).max(3),
+  manual: z.boolean().optional(),
+});
+type Search = z.infer<typeof searchSchema>;
 const persisted = z.object({
   plan: schema,
   other: schema,
   tripQuery: querySchema.nullable().default(null).catch(null),
   saved: z.array(z.string()).max(200),
   history: z.array(z.string()).max(40),
+  ticketHistory: z
+    .array(
+      z.object({
+        id: z.string(),
+        at: z.number().int().nonnegative().max(8640000000000000),
+      }),
+    )
+    .max(40)
+    .catch([]),
+  comparison: searchSchema.nullish().catch(null),
   dark: z.boolean(),
   versions: z
     .array(z.object({ name: z.string().max(80), plan: schema }))
     .max(20),
 });
 type Stored = z.infer<typeof persisted>;
-type State = Stored & {
+type State = Omit<Stored, "comparison"> & {
   page: Page;
-  routeSearch: {
-    origin: Plan;
-    selected: Plan;
-    from: string;
-    interests: string[];
-    required: string[];
-  } | null;
+  routeSearch: (Search & { selected: Plan; restored?: boolean }) | null;
+  chooseRoute: (plan: Plan, search: Search) => void;
+  recordTicket: (id: string) => void;
   plannerTab: number;
   dialog: Dialog | null;
   selected: string;
@@ -127,12 +142,24 @@ export const useApp = create<State>((set, get) => ({
   other: example(1),
   saved: [],
   history: [],
+  ticketHistory: [],
   dark: false,
   versions: [],
   ready: false,
   page: "Explorar",
   tripQuery: null,
   routeSearch: null,
+  chooseRoute: (plan, search) => {
+    get().update(plan);
+    set({ routeSearch: { ...search, selected: get().plan } });
+  },
+  recordTicket: (id) =>
+    set((state) => ({
+      ticketHistory: [
+        { id, at: Date.now() },
+        ...state.ticketHistory.filter((row) => row.id !== id),
+      ].slice(0, 40),
+    })),
   plannerTab: 1,
   dialog: null,
   selected: "",
@@ -262,11 +289,18 @@ export function hydrate() {
   try {
     const json = localStorage.getItem(key);
     if (json) {
-      const v = persisted.parse(JSON.parse(json));
+      const { comparison, ...v } = persisted.parse(JSON.parse(json));
       set({
         ...v,
+        routeSearch:
+          comparison &&
+          comparison.required.every(place) &&
+          comparison.from === (comparison.origin.t.calendar?.startCity ?? "")
+            ? { ...comparison, selected: v.plan, restored: true }
+            : null,
         saved: v.saved.filter(place),
         history: v.history.filter(place),
+        ticketHistory: v.ticketHistory.filter((row) => place(row.id)?.tickets),
       });
     }
   } catch {
@@ -278,7 +312,17 @@ export function hydrate() {
   window.addEventListener("hashchange", load);
   let failed = false;
   const off = useApp.subscribe(
-    ({ plan, other, tripQuery, saved, history, dark, versions }) => {
+    ({
+      plan,
+      other,
+      tripQuery,
+      saved,
+      history,
+      ticketHistory,
+      routeSearch,
+      dark,
+      versions,
+    }) => {
       if (failed) return;
       try {
         localStorage.setItem(
@@ -289,6 +333,11 @@ export function hydrate() {
             tripQuery,
             saved,
             history,
+            ticketHistory,
+            comparison:
+              routeSearch?.selected === plan
+                ? searchSchema.parse(routeSearch)
+                : null,
             dark,
             versions,
           }),

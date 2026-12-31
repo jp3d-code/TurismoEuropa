@@ -9,6 +9,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useApp, blank } from "../state/store";
+import { TicketLink } from "./TicketOffice";
 import { places, type Place } from "../data/catalog";
 import {
   city,
@@ -204,16 +205,7 @@ export function Detail() {
         <b>{v.access}</b>
         {v.tickets && (
           <div className="row">
-            <a
-              className="btn apart"
-              href={v.tickets.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Ticket />
-              {v.tickets.label ?? "Comprar entradas oficiales"}
-              <ExternalLink />
-            </a>
+            <TicketLink v={v} />
           </div>
         )}
         {study ? (

@@ -36,7 +36,9 @@ import {
 import { places, interests } from "../data/catalog";
 import { ClearRoute } from "./ClearRoute";
 import { TripSearch } from "./TripSearch";
-import { TransferPicker } from "./TransferPicker";
+import { TripMap } from "./TripMap";
+import { TicketHistory } from "./TicketOffice";
+import ticketStyles from "./TicketOffice.module.css";
 import type { Simulation } from "../engine/schedule";
 import { planForStops, withEndpoints } from "../models/trip-query";
 import { outingWindows } from "../models/windows";
@@ -300,14 +302,24 @@ export function Explore({ sim }: { sim: Simulation }) {
     guide,
     saved,
     history,
+    ticketHistory,
+    focus,
+    mapKey,
     update,
   } = useApp();
   const map = page === "Mapa",
     favorites = page === "Guardados",
     study = p.mode === "study";
   const [count, more] = useState(12),
-    [recent, toggleRecent] = useState(false);
+    [tab, showTab] = useState("favorites");
+  const recent = tab === "recent";
   const ref = useRef<HTMLInputElement>(null);
+  const [catalogKey, showCatalog] = useState<number | null>(null);
+  const compare = map && !study && p.t.route.length > 1;
+  const catalog =
+    catalogKey === mapKey ||
+    (catalogKey === null &&
+      (!!f.near || !!(focus && place(focus)?.name === f.q)));
   const all = useMemo(() => discover(p, f), [p, f]);
   const shown = useMemo(
     () =>
@@ -361,15 +373,26 @@ export function Explore({ sim }: { sim: Simulation }) {
             </button>
           )}
         </div>
-        <div className="switch">
-          <button aria-pressed={!recent} onClick={() => toggleRecent(false)}>
+        <div className={"switch " + ticketStyles.tabs}>
+          <button
+            aria-pressed={tab === "favorites"}
+            onClick={() => showTab("favorites")}
+          >
             Favoritos · {saved.length}
           </button>
-          <button aria-pressed={recent} onClick={() => toggleRecent(true)}>
+          <button aria-pressed={recent} onClick={() => showTab("recent")}>
             Historial · {history.length}
           </button>
+          <button
+            aria-pressed={tab === "tickets"}
+            onClick={() => showTab("tickets")}
+          >
+            Boletos · {ticketHistory.length}
+          </button>
         </div>
-        {(recent ? history : saved).length ? (
+        {tab === "tickets" ? (
+          <TicketHistory />
+        ) : (recent ? history : saved).length ? (
           <div className="gridCards">
             {(recent ? history : saved).map((id) => (
               <Card key={id} match={{ v: place(id), distance: 0, score: 0 }} />
@@ -419,202 +442,225 @@ export function Explore({ sim }: { sim: Simulation }) {
       >
         {map && (
           <div className="row apart">
+            {compare && (
+              <div className="switch" role="group" aria-label="Vista del mapa">
+                <button aria-pressed={!catalog} onClick={() => showCatalog(-1)}>
+                  Mi recorrido
+                </button>
+                <button
+                  aria-pressed={catalog}
+                  onClick={() => showCatalog(mapKey)}
+                >
+                  Lugares
+                </button>
+              </div>
+            )}
             <button className="btn" onClick={() => open("compare")}>
               <Route /> Ver 3 rutas
             </button>
             {!!(p.t.visits.length || p.t.route.length) && <ClearRoute />}
           </div>
         )}
-        {guide >= 0 && (
-          <div className="tip row apart">
-            <b>
-              Primer viaje ·{" "}
-              {saved.length >= 2
-                ? "Ya puedes armar un plan."
-                : saved.length
-                  ? "Guarda un segundo lugar."
-                  : "Elige un interés, abre una ficha y pulsa Guardar."}
-            </b>
-            <button className="btn" onClick={() => go("Guardados")}>
-              Guardados ({saved.length})
-            </button>
-            <button
-              className="icon"
-              aria-label="Cerrar tutorial"
-              onClick={() => set({ guide: -1 })}
-            >
-              <X />
-            </button>
-          </div>
-        )}
-        <div className="tools">
-          <button className="heading" onClick={() => open("collection")}>
-            <h2>{top}</h2>
-            <ChevronDown />
-          </button>
-          {!map && !study && (
-            <form
-              className="search catalog-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                document
-                  .getElementById("results")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              <Search />
-              <input
-                type="search"
-                aria-label="Buscar lugares"
-                placeholder="Buscar lugares"
-                value={f.q}
-                onChange={(e) => filter({ q: e.target.value })}
-              />
-              <button className="primary">
-                Descubrir lugares <ArrowRight size={18} />
-              </button>
-            </form>
-          )}
-          <div className="row">
-            {(map || study) && (
-              <label className="search mini">
-                <Search />
-                <input
-                  ref={ref}
-                  aria-label="Buscar lugares"
-                  placeholder="Buscar lugares"
-                  value={f.q}
-                  onChange={(e) => filter({ q: e.target.value })}
-                />
-              </label>
-            )}
-            <button
-              className={"btn filters " + (extra ? "selected" : "")}
-              onClick={() => open("filters")}
-            >
-              <SlidersHorizontal />
-              Filtros
-            </button>
-            <div className="switch">
-              <button aria-pressed={!map} onClick={() => go("Explorar")}>
-                <LayoutGrid />
-                Lista
-              </button>
-              <button aria-pressed={map} onClick={() => go("Mapa")}>
-                <Map />
-                Mapa
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="chips">
-          <button
-            aria-pressed={!f.interests.length}
-            onClick={() => filter({ interests: [] })}
-          >
-            <Sparkles />
-            Todos
-          </button>
-          {interests.map((v, i) => {
-            const I = icons[i];
-            return (
-              <button
-                key={v}
-                aria-pressed={f.interests.includes(v)}
-                onClick={() => filter({ interests: toggle(f.interests, v) })}
-              >
-                <I />
-                {v}
-              </button>
-            );
-          })}
-        </div>
-        {(extra ||
-          f.q ||
-          f.interests.length > 0 ||
-          map ||
-          f.collection !== 0) && (
-          <div className="row apart summaryLine">
-            <span data-testid="results">
-              {shown.length} lugares {f.q && "para «" + f.q + "»"} {f.country}{" "}
-              {f.city && city(f.city).name}
-            </span>
-            <button className="textBtn" onClick={reset}>
-              Limpiar filtros <X />
-            </button>
-          </div>
-        )}
-        {map && !study && p.t.route.length > 1 && <TransferPicker sim={sim} />}
-        <div className={map ? "split" : ""}>
-          <div className="matches">
-            {study && a.length > 0 && (
-              <div className="status">
-                <h3>Dentro de tus límites</h3>
-                <p>
-                  Con horario y acceso publicados. Tiempos de traslado
-                  estimados.
-                </p>
-              </div>
-            )}
-            {study && !map && a.length > 0 && a.length <= 2 ? (
-              <div className="localResults">
-                {grid(a)}
-                <div className="mapFrame">
-                  <Geo items={known} />
-                </div>
-              </div>
-            ) : (
-              grid(a)
-            )}
-            {!!b.length && (
-              <>
-                <div className="status">
-                  <h3>Por confirmar</h3>
-                  <p>
-                    Comprueba horarios, entradas o transportes antes de salir.
-                  </p>
-                </div>
-                {grid(b)}
-              </>
-            )}
-            {!shown.length && (
-              <Empty title="No encontramos una visita con estos límites">
-                <p>
-                  {study
-                    ? all
-                        .filter((m) => m.o?.errors.length)
-                        .sort(
-                          (m, n) =>
-                            m.o!.late + m.o!.over - (n.o!.late + n.o!.over),
-                        )
-                        .slice(0, 1)
-                        .map((m) => m.v.name + " · " + m.o?.errors.join(" "))
-                        .join("") || "Amplía la búsqueda a otros intereses."
-                    : "Prueba con otro país o elimina un filtro."}
-                </p>
-                <button className="btn" onClick={reset}>
-                  Limpiar filtros
+        {compare && !catalog ? (
+          <TripMap sim={sim} />
+        ) : (
+          <>
+            {guide >= 0 && (
+              <div className="tip row apart">
+                <b>
+                  Primer viaje ·{" "}
+                  {saved.length >= 2
+                    ? "Ya puedes armar un plan."
+                    : saved.length
+                      ? "Guarda un segundo lugar."
+                      : "Elige un interés, abre una ficha y pulsa Guardar."}
+                </b>
+                <button className="btn" onClick={() => go("Guardados")}>
+                  Guardados ({saved.length})
                 </button>
-                {study && (
-                  <button className="primary" onClick={() => open("study")}>
-                    Editar límites
+                <button
+                  className="icon"
+                  aria-label="Cerrar tutorial"
+                  onClick={() => set({ guide: -1 })}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            <div className="tools">
+              <button className="heading" onClick={() => open("collection")}>
+                <h2>{top}</h2>
+                <ChevronDown />
+              </button>
+              {!map && !study && (
+                <form
+                  className="search catalog-search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    document
+                      .getElementById("results")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  <Search />
+                  <input
+                    type="search"
+                    aria-label="Buscar lugares"
+                    placeholder="Buscar lugares"
+                    value={f.q}
+                    onChange={(e) => filter({ q: e.target.value })}
+                  />
+                  <button className="primary">
+                    Descubrir lugares <ArrowRight size={18} />
+                  </button>
+                </form>
+              )}
+              <div className="row">
+                {(map || study) && (
+                  <label className="search mini">
+                    <Search />
+                    <input
+                      ref={ref}
+                      aria-label="Buscar lugares"
+                      placeholder="Buscar lugares"
+                      value={f.q}
+                      onChange={(e) => filter({ q: e.target.value })}
+                    />
+                  </label>
+                )}
+                <button
+                  className={"btn filters " + (extra ? "selected" : "")}
+                  onClick={() => open("filters")}
+                >
+                  <SlidersHorizontal />
+                  Filtros
+                </button>
+                <div className="switch">
+                  <button aria-pressed={!map} onClick={() => go("Explorar")}>
+                    <LayoutGrid />
+                    Lista
+                  </button>
+                  <button aria-pressed={map} onClick={() => go("Mapa")}>
+                    <Map />
+                    Mapa
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="chips">
+              <button
+                aria-pressed={!f.interests.length}
+                onClick={() => filter({ interests: [] })}
+              >
+                <Sparkles />
+                Todos
+              </button>
+              {interests.map((v, i) => {
+                const I = icons[i];
+                return (
+                  <button
+                    key={v}
+                    aria-pressed={f.interests.includes(v)}
+                    onClick={() =>
+                      filter({ interests: toggle(f.interests, v) })
+                    }
+                  >
+                    <I />
+                    {v}
+                  </button>
+                );
+              })}
+            </div>
+            {(extra ||
+              f.q ||
+              f.interests.length > 0 ||
+              map ||
+              f.collection !== 0) && (
+              <div className="row apart summaryLine">
+                <span data-testid="results">
+                  {shown.length} lugares {f.q && "para «" + f.q + "»"}{" "}
+                  {f.country} {f.city && city(f.city).name}
+                </span>
+                <button className="textBtn" onClick={reset}>
+                  Limpiar filtros <X />
+                </button>
+              </div>
+            )}
+            <div className={map ? "split" : ""}>
+              <div className="matches">
+                {study && a.length > 0 && (
+                  <div className="status">
+                    <h3>Dentro de tus límites</h3>
+                    <p>
+                      Con horario y acceso publicados. Tiempos de traslado
+                      estimados.
+                    </p>
+                  </div>
+                )}
+                {study && !map && a.length > 0 && a.length <= 2 ? (
+                  <div className="localResults">
+                    {grid(a)}
+                    <div className="mapFrame">
+                      <Geo items={known} />
+                    </div>
+                  </div>
+                ) : (
+                  grid(a)
+                )}
+                {!!b.length && (
+                  <>
+                    <div className="status">
+                      <h3>Por confirmar</h3>
+                      <p>
+                        Comprueba horarios, entradas o transportes antes de
+                        salir.
+                      </p>
+                    </div>
+                    {grid(b)}
+                  </>
+                )}
+                {!shown.length && (
+                  <Empty title="No encontramos una visita con estos límites">
+                    <p>
+                      {study
+                        ? all
+                            .filter((m) => m.o?.errors.length)
+                            .sort(
+                              (m, n) =>
+                                m.o!.late + m.o!.over - (n.o!.late + n.o!.over),
+                            )
+                            .slice(0, 1)
+                            .map(
+                              (m) => m.v.name + " · " + m.o?.errors.join(" "),
+                            )
+                            .join("") || "Amplía la búsqueda a otros intereses."
+                        : "Prueba con otro país o elimina un filtro."}
+                    </p>
+                    <button className="btn" onClick={reset}>
+                      Limpiar filtros
+                    </button>
+                    {study && (
+                      <button className="primary" onClick={() => open("study")}>
+                        Editar límites
+                      </button>
+                    )}
+                  </Empty>
+                )}
+                {Math.max(a.length, b.length) > count && (
+                  <button className="btn more" onClick={() => more(count + 12)}>
+                    Mostrar más lugares <ChevronDown />
                   </button>
                 )}
-              </Empty>
-            )}
-            {Math.max(a.length, b.length) > count && (
-              <button className="btn more" onClick={() => more(count + 12)}>
-                Mostrar más lugares <ChevronDown />
-              </button>
-            )}
-            {demo}
-          </div>
-          {map && (
-            <div className="mapFrame" data-count={items.length}>
-              <Geo items={items} />
+                {demo}
+              </div>
+              {map && (
+                <div className="mapFrame" data-count={items.length}>
+                  <Geo items={items} catalogOnly={compare} />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
         {!map && (
           <motion.div
             className="try"

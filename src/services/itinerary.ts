@@ -314,7 +314,11 @@ export async function itineraryPDF(p: Plan, sim: Simulation) {
       const face: Face = a.ticket || a.travel || a.flight ? "bold" : "normal";
       const titles = wrap(a.title, 77, 10.5, face);
       const details = wrap(a.detail, a.flight ? width - 40 : 77, 8.8);
-      const link = a.check ? "Ver horarios y reservas" : "";
+      const link = a.officialOffice
+        ? "Taquilla oficial"
+        : a.check
+          ? "Ver horarios y reservas"
+          : "";
       const linkFits =
         !!link &&
         details.length === 1 &&

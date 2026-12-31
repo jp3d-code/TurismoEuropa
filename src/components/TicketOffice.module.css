@@ -1,0 +1,105 @@
+.buy {
+  white-space: normal;
+  text-align: center;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 0;
+}
+.link svg,
+.buy svg {
+  flex-shrink: 0;
+}
+.tabs {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.history {
+  margin-top: 24px;
+  max-width: 960px;
+}
+.history p {
+  margin: 6px 0 16px;
+  color: var(--muted);
+}
+.history h2 {
+  font-size: 20px;
+}
+.history ul {
+  border-radius: 14px;
+  background: var(--surface);
+  margin-bottom: 28px;
+}
+.history li {
+  display: flex;
+  gap: 16px;
+  padding: 14px 18px;
+  align-items: center;
+  border: 1px solid var(--line);
+}
+.history li:first-child {
+  border-radius: 14px 14px 0 0;
+}
+.history li:last-child {
+  border-radius: 0 0 14px 14px;
+}
+.history li:only-child {
+  border-radius: 14px;
+}
+.history li + li {
+  border-top: none;
+}
+.history li div {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.history li div button {
+  font-size: 15px;
+  font-weight: 660;
+  text-align: left;
+  justify-self: start;
+}
+.history li div button:hover {
+  color: var(--brand);
+}
+.history small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search {
+  display: block;
+  max-width: 100%;
+  width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+@media (max-width: 640px) {
+  .tabs button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .history li {
+    display: grid;
+    gap: 4px 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 14px;
+  }
+  .history li .link {
+    grid-area: 2/1;
+  }
+  .history li > button {
+    grid-area: 1/2;
+  }
+}

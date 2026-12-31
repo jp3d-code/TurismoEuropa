@@ -7,6 +7,7 @@ import { ticketCount, withTicketCount } from "../engine/tickets";
 import { city, fmt, place } from "../models/plan";
 import { useApp } from "../state/store";
 import styles from "./TicketQuantities.module.css";
+import { TicketLink } from "./TicketOffice";
 
 function Quantity({
   name,
@@ -157,6 +158,7 @@ export function TicketQuantities({
                             " por entrada"}
                 </small>
                 {!visit && <small>Falta programar la visita.</small>}
+                <TicketLink v={v} compact />
               </div>
               {manual ? (
                 <button

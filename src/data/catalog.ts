@@ -1,3 +1,4 @@
+import { ticketOffices, type TicketOffice } from "./ticket-offices";
 import { verified } from "./verified";
 export { openingOn } from "./verified";
 
@@ -38,7 +39,7 @@ export type Place = {
   discount?: string;
   freeHours?: string;
   source?: string;
-  tickets?: { url: string; label?: string };
+  tickets?: TicketOffice;
   checked?: string;
   access?: string;
 };
@@ -637,6 +638,7 @@ function visit(
     directions,
     access,
     ...evidence,
+    tickets: ticketOffices[id],
   };
 }
 

@@ -122,7 +122,16 @@ export function ActivityForm({ sim }: { sim: Simulation }) {
   );
 }
 export function Timeline({ sim }: { sim: Simulation }) {
-  const { plan: p, set, go, update, trip, detail, open } = useApp(),
+  const {
+      plan: p,
+      set,
+      go,
+      update,
+      trip,
+      detail,
+      open,
+      routeSearch,
+    } = useApp(),
     { t, s } = p;
   const [calendar, view] = useState(false);
   const student = p.mode === "study",
@@ -182,6 +191,9 @@ export function Timeline({ sim }: { sim: Simulation }) {
           <h1>Mi itinerario</h1>
           {!student && !!t.route.length && (
             <p className="itineraryCities">
+              {routeSearch?.selected === p && (
+                <b>Ruta {routeSearch.number} · </b>
+              )}
               <b>
                 {new Set(t.route).size}{" "}
                 {new Set(t.route).size === 1 ? "ciudad" : "ciudades"}

@@ -40,14 +40,20 @@ export type GanttRow = DayRange & {
   segments: Segment[];
 };
 
-export type GanttStep = DayRange & { kind: string; conflict: boolean };
+// El intervalo en minutos coloca un traslado y la visita posterior en su
+// posición real. Solo las reservas de días completos usan todo el ancho.
+export type GanttStep = DayRange & {
+  kind: string;
+  conflict: boolean;
+  timing?: Pick<Segment, "from" | "to">;
+};
 type Stage = GanttRow & { steps: GanttStep[] };
 
 // Cada visita y cada conexión tiene su propia fila. Los dos turnos de un
 // compromiso forman un solo bloque, aunque haya salidas entre los turnos.
 function stageSteps(stage: Stage) {
   let work: GanttStep | undefined;
-  for (const { activity, to, conflict } of stage.segments) {
+  for (const { activity, from, to, conflict } of stage.segments) {
     const { kind, title, day } = activity;
     if (
       !["trayecto", "visita", "clase", "margen", "vuelo", "otro"].includes(kind)
@@ -65,6 +71,7 @@ function stageSteps(stage: Stage) {
       last,
       conflict,
       kind,
+      timing: kind === "clase" || kind === "vuelo" ? undefined : { from, to },
       title:
         kind === "vuelo"
           ? "Vuelo a Latinoamérica"
@@ -75,6 +82,36 @@ function stageSteps(stage: Stage) {
     stage.steps.push(step);
     if (kind === "clase") work = step;
   }
+}
+
+// Una mañana o tarde libre no es un día entero disponible. Tampoco lo es
+// un día dedicado a llegar a la ciudad, aunque no tenga visitas programadas.
+function addFreeDays(stage: Stage, days: { pieces: Segment[] }[]) {
+  let free: GanttStep | undefined;
+  for (let i = stage.first; i <= stage.last; i++) {
+    const pieces = days[i].pieces;
+    if (
+      !pieces.some((s) => s.activity.kind === "libre") ||
+      pieces.some(
+        (s) => !["libre", "comida", "descanso"].includes(s.activity.kind),
+      )
+    )
+      continue;
+    if (free && free.last === i - 1) {
+      free.last = i;
+      free.title = i - free.first + 1 + " días libres";
+    } else {
+      free = {
+        title: "1 día libre",
+        first: i,
+        last: i,
+        kind: "libre",
+        conflict: false,
+      };
+      stage.steps.push(free);
+    }
+  }
+  stage.steps.sort((a, b) => a.first - b.first);
 }
 
 // Los intervalos son semiabiertos. Un bloque que termina a medianoche no
@@ -187,6 +224,9 @@ export function buildGantt(
   // El descanso sigue en la etapa donde comenzó, incluso si cruza al día
   // de la siguiente parada. El detalle por horas sí se corta a medianoche.
   for (const s of segments) days[s.activity.day - 1].stage.segments.push(s);
-  for (const stage of stages) stageSteps(stage);
+  for (const stage of stages) {
+    stageSteps(stage);
+    if (!short) addFreeDays(stage, days);
+  }
   return { stages, days, segments };
 }

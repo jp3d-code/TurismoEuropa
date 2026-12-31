@@ -3,6 +3,7 @@ import { city, place, withTrip, type Plan } from "../models/plan";
 import { kmBetween, type Profile } from "./trip";
 import { simulate, type Simulation } from "./schedule";
 import { calendarError, tourismDays } from "./calendar";
+import { transferChoices } from "./transfers";
 
 export type TravelOption = {
   plan: Plan;
@@ -172,6 +173,55 @@ function routesFor(
   return orders;
 }
 
+export function travelOption(
+  plan: Plan,
+  sim: Simulation,
+  interests: string[] = [],
+  fixed: string[] = [],
+): TravelOption {
+  const short = plan.mode === "study";
+  const visits = sim.items.flatMap((a) => (a.pid ? [a.pid] : []));
+  const legs = (short ? sim.o.legs : sim.r.legs).flat();
+  const modes: string[] = unique(legs.map((e) => e.mode));
+  if (short) modes.push(plan.s.local);
+  const stops = short
+    ? [
+        city(plan.s.base).name,
+        ...visits.map((id) => place(id).name),
+        city(plan.s.base).name,
+      ]
+    : plan.t.route.map((id) => city(id).name);
+  const matched = unique(
+    visits.map((id) => place(id).category).filter((c) => interests.includes(c)),
+  );
+  return {
+    plan,
+    sim,
+    stops,
+    modes,
+    visits,
+    matched,
+    minutes: short ? sim.o.transit : legs.reduce((n, e) => n + e.total, 0),
+    cover:
+      visits.find(
+        (id) => !fixed.includes(id) && interests.includes(place(id).category),
+      ) ||
+      visits.find((id) => !fixed.includes(id)) ||
+      visits[0],
+  };
+}
+
+// En una salida local importan las visitas. Entre ciudades deben cambiar
+// las paradas o los medios de un tramo, no solo el precio o la portada.
+export function routeKey({ plan, sim, visits }: TravelOption) {
+  return JSON.stringify([
+    plan.t.route,
+    plan.mode === "study" || plan.t.route.length < 2
+      ? visits
+      : sim.r.legs.map((leg) => leg.map((e) => e.mode)),
+  ]);
+}
+
 /** Only return plans whose actual schedule includes every required attraction. */
 export function routeChoices(
   p: Plan,
@@ -192,7 +242,9 @@ export function routeChoices(
     b.matched.length - a.matched.length ||
     matchedCount(b) - matchedCount(a) ||
     (short ? Number(b.sim.o.confirmed) - Number(a.sim.o.confirmed) : 0) ||
-    (personal ? score(a) - score(b) : a.sim.total - b.sim.total) ||
+    (personal || (t.calendar?.returnCity && !t.budget)
+      ? score(a) - score(b)
+      : a.sim.total - b.sim.total) ||
     a.minutes - b.minutes;
 
   function tryPlan(
@@ -223,40 +275,9 @@ export function routeChoices(
     });
     const sim = simulate(plan);
     if (sim.issues.length || (short && !sim.o.compatible)) return false;
-    const visits = sim.items.flatMap((a) => (a.pid ? [a.pid] : []));
-    if (!ids.every((id) => visits.includes(id))) return false;
-    const legs = (short ? sim.o.legs : sim.r.legs).flat();
-    const modes: string[] = unique(legs.map((e) => e.mode));
-    if (short) modes.push(plan.s.local);
-    const stops = short
-      ? [
-          city(p.s.base).name,
-          ...visits.map((id) => place(id).name),
-          city(p.s.base).name,
-        ]
-      : route.map((id) => city(id).name);
-    const matched = unique(
-      visits
-        .map((id) => place(id).category)
-        .filter((c) => interests.includes(c)),
-    );
-    const option: TravelOption = {
-      plan,
-      sim,
-      stops,
-      modes,
-      visits,
-      matched,
-      minutes: short ? sim.o.transit : legs.reduce((n, e) => n + e.total, 0),
-      cover:
-        visits.find(
-          (id) => !fixed.includes(id) && interests.includes(place(id).category),
-        ) ||
-        visits.find((id) => !fixed.includes(id)) ||
-        visits[0],
-    };
-    // A different fare or transport mode alone is not a different sightseeing route.
-    const key = JSON.stringify([route, visits]);
+    const option = travelOption(plan, sim, interests, fixed);
+    if (!ids.every((id) => option.visits.includes(id))) return false;
+    const key = routeKey(option);
     const previous = options.get(key);
     if (!previous || rank(option, previous) < 0) options.set(key, option);
     return true;
@@ -359,6 +380,41 @@ export function routeChoices(
       }
       if (fixed.length) tryPlan(route, fixed);
       if (options.size >= 3 && !personal) break;
+    }
+  }
+  // Cuando los extremos y las visitas dejan pocos órdenes posibles,
+  // probar otras conexiones del modelo sin sustituir elecciones manuales.
+  if (options.size && options.size < 3) {
+    const bases = [...options.values()].sort(rank);
+    for (const base of bases) {
+      const { route, calendar } = base.plan.t;
+      for (let i = 0; i < route.length - 1 && i < 10; i++) {
+        if (calendar?.returnCity && i === route.length - 2 && route.length > 2)
+          continue;
+        if (
+          t.transfers?.some(
+            (item) => item.from === route[i] && item.to === route[i + 1],
+          )
+        )
+          continue;
+        for (const { plan, sim } of transferChoices(
+          base.plan,
+          base.sim,
+          i,
+          3,
+        ).slice(1)) {
+          const variant = travelOption(plan, sim, interests, fixed);
+          if (
+            sim.issues.length ||
+            !base.visits.every((id) => variant.visits.includes(id))
+          )
+            continue;
+          const key = routeKey(variant);
+          const previous = options.get(key);
+          if (!previous || rank(variant, previous) < 0)
+            options.set(key, variant);
+        }
+      }
     }
   }
   const sorted = [...options.values()].sort(rank);

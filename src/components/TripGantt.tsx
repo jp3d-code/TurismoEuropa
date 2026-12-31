@@ -31,44 +31,36 @@ const shortDate = new Intl.DateTimeFormat("es-ES", {
 function dateLabel(date: string) {
   return shortDate.format(new Date(date + "T12:00:00Z"));
 }
-function rangeLabel({ first, last }: DayRange, days: { date: string }[]) {
-  const single = first === last;
-  const label = single
+function rangeLabel({ first, last }: DayRange) {
+  return first === last
     ? "Día " + (first + 1)
     : "Días " + (first + 1) + "–" + (last + 1);
-  if (!days[first].date) return label;
-  const start = dateLabel(days[first].date);
+}
+function period(s: Pick<Segment, "from" | "to">) {
+  return time(s.from) + "–" + (s.to % DAY === 0 ? "24:00" : time(s.to));
+}
+function inSummary(step: GanttStep) {
   return (
-    label + " · " + start + (single ? "" : " – " + dateLabel(days[last].date))
+    step.kind === "clase" || step.kind === "vuelo" || step.kind === "trayecto"
   );
-}
-function period(s: Segment) {
-  return time(s.from) + " – " + (s.to % DAY === 0 ? "24:00" : time(s.to));
-}
-function reserved(step: GanttStep) {
-  return step.kind === "clase" || step.kind === "vuelo";
 }
 function axis(start: number, end: number, hourly: boolean) {
   const unit = hourly ? 60 : DAY;
   const count = (end - start) / unit;
-  const interval = Math.ceil(count / 6);
-  const labels = [];
-  for (let i = 0; i <= count; i += interval) {
-    if (i && i < count && count - i < interval * 0.65) break;
-    if (!hourly && i === count) break;
+  const last = hourly ? count : count - 1;
+  const intervals = Math.min(6, last);
+  return Array.from({ length: intervals + 1 }, (_, position) => {
+    const i = Math.round((position * last) / (intervals || 1));
     const tick = start + i * unit;
-    labels.push({
+    return {
       at: (100 * i) / count,
       text: hourly
         ? tick === end && tick % DAY === 0
           ? "24:00"
           : time(tick)
         : "D" + (i + 1),
-    });
-  }
-  if (hourly && labels.at(-1)?.at !== 100)
-    labels.push({ at: 100, text: end % DAY === 0 ? "24:00" : time(end) });
-  return labels;
+    };
+  });
 }
 
 export function TripGantt({ sim }: { sim: Simulation }) {
@@ -90,7 +82,9 @@ export function TripGantt({ sim }: { sim: Simulation }) {
     to = hourly ? day.to : days.length * DAY;
   const pct = (minutes: number) => (100 * minutes) / (to - from) + "%";
   const ticks = axis(from, to, hourly);
-  const expandable = stages.filter((s) => s.steps.length).map((s) => s.first);
+  const expandable = stages
+    .filter((s) => s.steps.some((step) => !inSummary(step)))
+    .map((s) => s.first);
   const showAll = expandable.every((id) => expanded.includes(id));
   const types = hourly
     ? day.pieces.map((s) => s.activity.kind)
@@ -98,7 +92,7 @@ export function TripGantt({ sim }: { sim: Simulation }) {
         "etapa",
         ...stages.flatMap((s) =>
           s.steps
-            .filter((step) => expanded.includes(s.first) || reserved(step))
+            .filter((step) => expanded.includes(s.first) || inSummary(step))
             .map((step) => step.kind),
         ),
       ];
@@ -106,9 +100,11 @@ export function TripGantt({ sim }: { sim: Simulation }) {
   const guides = ticks.map(({ at }) => (
     <i key={at} style={{ left: at + "%" }} />
   ));
-  // En la vista por etapas, una barra ocupa las fechas en que ocurre la
-  // actividad. Solo la vista por horas representa minutos de duración.
-  function dayTrack(bars: GanttStep[]) {
+  // Una sola línea por ciudad. Las actividades tienen filas propias y
+  // comparten la escala temporal para distinguir las que ocurren el mismo día.
+  function dayTrack(bar: GanttStep) {
+    const start = bar.timing?.from ?? bar.first * DAY;
+    const end = bar.timing?.to ?? (bar.last + 1) * DAY;
     return (
       <span className={styles.plot} data-track="" aria-hidden>
         {guides}
@@ -117,18 +113,18 @@ export function TripGantt({ sim }: { sim: Simulation }) {
           style={{ left: pct(index * DAY), width: pct(DAY) }}
         />
         <span className={styles.lane}>
-          {bars.map((bar, i) => (
-            <span
-              key={i}
-              title={bar.title + " · " + rangeLabel(bar, days)}
-              className={bar.conflict ? styles.conflict : styles.bar}
-              style={{
-                left: pct(bar.first * DAY),
-                width: pct((bar.last - bar.first + 1) * DAY),
-                backgroundColor: ganttType(bar.kind).color,
-              }}
-            />
-          ))}
+          <span
+            data-gantt-bar=""
+            className={[
+              bar.kind === "etapa" ? styles.stageBar : styles.bar,
+              bar.conflict ? styles.conflict : "",
+            ].join(" ")}
+            style={{
+              left: pct(start),
+              width: pct(end - start),
+              backgroundColor: ganttType(bar.kind).color,
+            }}
+          />
         </span>
       </span>
     );
@@ -144,6 +140,52 @@ export function TripGantt({ sim }: { sim: Simulation }) {
       if (target >= range.first && target <= range.last) return target;
     }
     return range.first;
+  }
+  function stepRow(step: GanttStep, i: number) {
+    const slot = step.timing;
+    return (
+      <button
+        key={i}
+        className={styles.row + " " + styles.step}
+        aria-controls={detailId}
+        onClick={(event) => {
+          select(dayAt(event, step));
+          detail.current?.focus();
+        }}
+      >
+        <span className={styles.label}>
+          <strong>
+            <i
+              aria-hidden
+              style={{ backgroundColor: ganttType(step.kind).color }}
+            />
+            {step.kind === "trayecto" && (
+              <span className="sr-only">Traslado </span>
+            )}
+            {step.title}
+          </strong>
+          <small>
+            {slot ? (
+              <>
+                <span>
+                  D{step.first + 1} · {period(slot)}
+                </span>
+                {step.last > step.first && (
+                  <span> (+{step.last - step.first})</span>
+                )}
+                {step.kind === "trayecto" && (
+                  <span> · {duration(slot.to - slot.from)}</span>
+                )}
+              </>
+            ) : (
+              rangeLabel(step)
+            )}
+          </small>
+          {step.conflict && <b className={styles.issue}>Horario superpuesto</b>}
+        </span>
+        {dayTrack(step)}
+      </button>
+    );
   }
   const periodText =
     days.length === 1 && p.mode === "study" && p.s.end > p.s.start
@@ -191,7 +233,7 @@ export function TripGantt({ sim }: { sim: Simulation }) {
         <>
           {!hourly && expandable.length > 0 && (
             <div className={styles.overview}>
-              <p>Abre una ciudad para ver las visitas y los traslados.</p>
+              <p>Abre una ciudad para ver visitas y días libres.</p>
               <button onClick={() => setExpanded(showAll ? [] : expandable)}>
                 {showAll ? "Contraer todo" : "Desplegar todo"}
               </button>
@@ -243,7 +285,6 @@ export function TripGantt({ sim }: { sim: Simulation }) {
                                 backgroundColor: ganttType(s.activity.kind)
                                   .color,
                               }}
-                              title={s.activity.title + " · " + period(s)}
                             />
                           ))}
                         </span>
@@ -252,77 +293,67 @@ export function TripGantt({ sim }: { sim: Simulation }) {
                   </div>
                 ))
               : stages.map((stage) => {
-                  const open = expanded.includes(stage.first);
+                  const hasDetails = expandable.includes(stage.first);
+                  const open = hasDetails && expanded.includes(stage.first);
                   const groupId = detailId + "-city-" + stage.first;
                   const visits = stage.steps.filter(
-                    (step) => step.kind === "visita",
+                    (s) => s.kind === "visita",
                   ).length;
+                  const conflict = stage.segments.some((s) => s.conflict);
                   return (
                     <Fragment key={stage.first}>
                       <button
                         className={styles.row}
-                        aria-controls={stage.steps.length ? groupId : detailId}
-                        aria-expanded={stage.steps.length ? open : undefined}
+                        aria-controls={hasDetails ? groupId : detailId}
+                        aria-expanded={hasDetails ? open : undefined}
                         aria-current={stage === day.stage ? "step" : undefined}
                         onClick={(event) => {
                           select(dayAt(event, stage));
-                          if (stage.steps.length)
+                          if (hasDetails)
                             setExpanded(toggle(expanded, stage.first));
                         }}
                       >
                         <span className={styles.label}>
                           <strong>
-                            {stage.steps.length > 0 && (
-                              <ChevronRight aria-hidden />
-                            )}
+                            {hasDetails && <ChevronRight aria-hidden />}
                             {stage.title}
+                            {visits > 0 && (
+                              <small className={styles.count}>
+                                {visits === 1
+                                  ? "1 visita"
+                                  : visits + " visitas"}
+                              </small>
+                            )}
                           </strong>
-                          <small>{rangeLabel(stage, days)}</small>
-                          {visits > 0 && (
-                            <small>
-                              {visits === 1 ? "1 visita" : visits + " visitas"}
-                            </small>
+                          <small>
+                            {rangeLabel(stage)}
+                            {days[stage.first].date && (
+                              <span className={styles.dates}>
+                                {" · " + dateLabel(days[stage.first].date)}
+                                {stage.first !== stage.last &&
+                                  " – " + dateLabel(days[stage.last].date)}
+                              </span>
+                            )}
+                          </small>
+                          {conflict && (
+                            <b className={styles.issue}>Horario superpuesto</b>
                           )}
                         </span>
-                        {dayTrack([
-                          {
-                            ...stage,
-                            kind: "etapa",
-                            conflict: stage.segments.some((s) => s.conflict),
-                          },
-                          ...stage.steps.filter(reserved),
-                        ])}
+                        {dayTrack({
+                          ...stage,
+                          kind: "etapa",
+                          conflict,
+                        })}
                       </button>
-                      {stage.steps.length > 0 && (
+                      {!open && stage.steps.filter(inSummary).map(stepRow)}
+                      {hasDetails && (
                         <div
                           id={groupId}
                           role="group"
                           aria-label={"Actividades en " + stage.title}
                           hidden={!open}
                         >
-                          {open &&
-                            stage.steps.map((step, i) => (
-                              <button
-                                key={i}
-                                className={styles.row + " " + styles.step}
-                                aria-controls={detailId}
-                                onClick={(event) => {
-                                  select(dayAt(event, step));
-                                  detail.current?.focus();
-                                }}
-                              >
-                                <span className={styles.label}>
-                                  <strong>{step.title}</strong>
-                                  <small>{rangeLabel(step, days)}</small>
-                                  {step.conflict && (
-                                    <b className={styles.issue}>
-                                      Horario superpuesto
-                                    </b>
-                                  )}
-                                </span>
-                                {dayTrack([step])}
-                              </button>
-                            ))}
+                          {open && stage.steps.map(stepRow)}
                         </div>
                       )}
                     </Fragment>

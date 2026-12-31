@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowRightLeft, Check, Clock3 } from "lucide-react";
+import { ArrowRightLeft, Check, Clock3, ExternalLink } from "lucide-react";
+import { operatorFor } from "../data/operators";
 import type { Simulation } from "../engine/schedule";
 import { transferChoices } from "../engine/transfers";
 import { city, duration, fmt } from "../models/plan";
@@ -102,6 +103,39 @@ export function TransferPicker({
                   : "Revisa los transportes habilitados en el simulador."}
               </small>
             )}
+          </div>
+          <div className={styles.operators}>
+            {choices.map(({ path, key }, i) => {
+              const links = path.map((edge) => ({
+                edge,
+                operator: operatorFor(edge),
+              }));
+              return (
+                <div key={key}>
+                  <b>{i ? "Alternativa" : "En tu plan"}</b>
+                  {links.map(({ edge, operator }) => (
+                    <span key={edge.to}>
+                      {city(edge.from).name} → {city(edge.to).name} ·{" "}
+                      {edge.mode}{" "}
+                      {operator ? (
+                        <a
+                          href={operator.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {operator.verifiedRoute
+                            ? "Consultar en "
+                            : "Buscar en "}
+                          {operator.name} <ExternalLink size={13} />
+                        </a>
+                      ) : (
+                        <small>Operador por confirmar</small>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              );
+            })}
           </div>
           <div className="row apart">
             <small>

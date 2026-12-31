@@ -112,6 +112,8 @@ export default function Geo({
   sim: supplied,
   pick,
   choices,
+  current,
+  catalogOnly,
   highlight = 0,
   colors,
 }: {
@@ -119,6 +121,8 @@ export default function Geo({
   sim?: Simulation;
   pick?: (p: Point) => void;
   choices?: TravelOption[];
+  current?: number;
+  catalogOnly?: boolean;
   highlight?: number;
   colors?: string[];
 }) {
@@ -131,6 +135,7 @@ export default function Geo({
     route: !f.near && !(focus && place(focus)?.name === f.q),
   }));
   const planMap =
+    !catalogOnly &&
     !choices &&
     !supplied &&
     !pick &&
@@ -381,8 +386,13 @@ export default function Geo({
         L.bounds([width - 64, 0], [width, 65]),
         L.bounds([0, height - 22], [width, height]),
       ];
-      const radius = overview ? 9 : 18;
-      for (const r of shown) {
+      const radius = overview && !current ? 9 : 18;
+      const active = current && overview ? routes[current - 1] : undefined;
+      const ordered = active
+        ? [active, ...shown.filter((route) => route !== active)]
+        : shown;
+      for (const r of ordered) {
+        const dot = overview && r !== active;
         const stops = !r.local && z >= 9 ? [...r.stops, ...r.visits] : r.stops;
         for (const [i, v] of stops.entries()) {
           if (pins.has(key(v))) continue;
@@ -392,15 +402,15 @@ export default function Geo({
           taken.push(L.bounds(point.subtract(edge), point.add(edge)));
           const text = "<span>" + v.name + "</span>";
           const number = r.local && i === 0 ? "A" : String(r.local ? i : i + 1);
-          const cls = overview ? styles.dot : v.pid ? "spot" : "numbered";
+          const cls = dot ? styles.dot : v.pid ? "spot" : "numbered";
           const marker = mark(
             v,
             v.name,
-            (overview ? "" : number) + text,
+            (dot ? "" : number) + text,
             cls,
             () => {
-              if (!choices && v.pid) return detail(v.pid);
-              if (!choices && v.cityId)
+              if ((!choices || current) && v.pid) return detail(v.pid);
+              if ((!choices || current) && v.cityId)
                 return set({ dialog: "city", selectedCity: v.cityId });
               const visits = r.visits.filter(
                 (p) => v.cityId && p.pid && place(p.pid).city === v.cityId,
@@ -551,6 +561,7 @@ export default function Geo({
     focus,
     mapKey,
     choices,
+    current,
     supplied,
     highlight,
     colors,

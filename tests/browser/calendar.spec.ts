@@ -37,7 +37,7 @@ test("Calendario de regreso, compromisos, mapa y limpieza del recorrido en móvi
   await expect(dialog.getByRole("article")).toHaveCount(0);
   await field("Vuelo de regreso").fill("2027-04-15");
   await expect(dialog.getByRole("article")).toHaveCount(3);
-  await btn("Ver rutas en el mapa").click();
+  await expect(btn("Ocultar mapa")).toHaveAttribute("aria-expanded", "true");
   const region = page.getByRole("region", {
     name: "Mapa de las rutas propuestas",
   });

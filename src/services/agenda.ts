@@ -114,11 +114,14 @@ function agendaDays(p: Plan, sim: Simulation) {
           "Día reservado para el vuelo. Confirma la hora de salida y el traslado al aeropuerto.",
         );
       const source = attraction?.source;
-      const check = a.pending
-        ? source && source.startsWith("https://")
-          ? source
-          : ""
-        : undefined;
+      const ticketUrl = attraction?.tickets?.url;
+      const check =
+        ticketUrl ??
+        (a.pending
+          ? source && source.startsWith("https://")
+            ? source
+            : ""
+          : undefined);
       if (check === "") detail.push("Horario y precio por confirmar");
       const amount = a.price > 0 ? d.planned[charge++]?.cents : undefined;
       return {
@@ -130,6 +133,7 @@ function agendaDays(p: Plan, sim: Simulation) {
           : activityName(p, a, d.destination),
         detail: detail.join(" · "),
         check,
+        officialOffice: !!ticketUrl,
         conflict,
         amount,
         unknown,

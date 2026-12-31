@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { initial, withTrip, readShare, share } from "../src/models/plan";
 import { simulate } from "../src/engine/schedule";
 import { transferChoices } from "../src/engine/transfers";
-import { routeChoices } from "../src/engine/routes";
+import { routeChoices, routeKey } from "../src/engine/routes";
 import { emptyCalendar, dayKind } from "../src/engine/calendar";
 
 const plan = withTrip(
@@ -36,6 +36,30 @@ test("El viaje de 27 días no impone un gasto máximo ni prolonga los compromiso
   const limited = withTrip(plan, { budget: 1000 });
   assert.ok(simulate(limited).issues.some((s) => s.includes("presupuesto")));
   assert.equal(routeChoices(limited).length, 0);
+});
+
+test("Tres recorridos distintos conservan las visitas y el enlace al vuelo", () => {
+  const options = routeChoices(plan);
+  assert.equal(new Set(options.map(routeKey)).size, 3);
+  assert.equal(new Set(options.map((o) => o.stops.join())).size, 2);
+  for (const option of options) {
+    assert.deepEqual(option.sim.issues, []);
+    assert.ok(plan.t.visits.every((id) => option.visits.includes(id)));
+    assert.deepEqual(
+      option.sim.r.legs.at(-1)?.map((e) => e.mode),
+      ["avión"],
+    );
+    assert.equal(option.stops.at(-1), "Barcelona");
+  }
+  const rail = withTrip(plan, {
+    route: ["paris", "barcelona"],
+    visits: [],
+    modes: ["tren", "autobús"],
+  });
+  assert.deepEqual(
+    simulate(rail).r.legs[0].map((e) => e.mode),
+    ["tren"],
+  );
 });
 
 test("Comparar y elegir un traslado conserva las ciudades, visitas, compromisos y vuelo", () => {

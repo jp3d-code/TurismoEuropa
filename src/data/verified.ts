@@ -2,13 +2,7 @@ import type { Place } from "./catalog";
 
 type Evidence = Pick<
   Place,
-  | "price"
-  | "hours"
-  | "opening"
-  | "booking"
-  | "discount"
-  | "freeHours"
-  | "tickets"
+  "price" | "hours" | "opening" | "booking" | "discount" | "freeHours"
 > & {
   source: string;
   checked: string;
@@ -17,6 +11,7 @@ type Evidence = Pick<
 const madrid = "https://www.madridcitytourism.com/puntos-de-interes/";
 const checked = "2026-12-24";
 const ticketReview = "2026-12-29";
+const officeReview = "2026-12-31";
 // Domingos de apertura anunciados, incluidas las excepciones de marzo y diciembre.
 // https://www.museivaticani.va/content/dam/museivaticani/pdf/utilities/calendario_musei.pdf
 const vaticanSundays = new Set([
@@ -67,7 +62,6 @@ export const verified: Record<string, Evidence | undefined> = {
   prado: {
     source: madrid + "museo-del-prado",
     checked: ticketReview,
-    tickets: { url: "https://entradas.museodelprado.es/" },
     price: 15,
     hours:
       "Lunes a sábado de 10:00 a 20:00, domingos y festivos hasta las 19:00. El 6 de enero y el 24 y 31 de diciembre cierra a las 14:00. Cierra el 1 de enero, 1 de mayo y 25 de diciembre.",
@@ -80,19 +74,12 @@ export const verified: Record<string, Evidence | undefined> = {
     source:
       "https://www.toureiffel.paris/es/preguntas/una-vez-en-el-sitio/se-puede-acceder-la-explanada-de-la-torre-eiffel-sin-pagar",
     checked: ticketReview,
-    tickets: {
-      url: "https://ticket.toureiffel.paris/es",
-      label: "Entradas oficiales para subir",
-    },
     price: 0,
     booking: "La explanada y los jardines se visitan sin entrada.",
   },
   coliseo: {
     source: "https://colosseo.it/biglietti/colosseo-foro-romano-palatino/",
     checked: ticketReview,
-    tickets: {
-      url: "https://ticketing.colosseo.it/es/eventi/24h-colosseo-foro-romano-palatino/",
-    },
     price: 18,
     booking: "Reserva obligatoria con hora de entrada al Coliseo.",
     discount:
@@ -101,9 +88,6 @@ export const verified: Record<string, Evidence | undefined> = {
   "sagrada-familia": {
     source: "https://sagradafamilia.org/es/entrada-sagrada-familia",
     checked: ticketReview,
-    tickets: {
-      url: "https://tickets.sagradafamilia.org/es/1-individual/4375-sagrada-familia",
-    },
     price: 26,
     booking: "Respeta la franja de entrada indicada en el billete.",
     discount:
@@ -128,9 +112,6 @@ export const verified: Record<string, Evidence | undefined> = {
     source:
       "https://www.fcbarcelona.es/es/entradas/camp-nou-experience/3044593/entrada-basica",
     checked: ticketReview,
-    tickets: {
-      url: "https://www.fcbarcelona.es/es/entradas/camp-nou-experience/visitas-museo-barca",
-    },
     booking:
       "La entrada de museo de 11 a 64 años parte de 28 €. Comprueba el importe para tu fecha antes de comprar.",
   },
@@ -151,7 +132,6 @@ export const verified: Record<string, Evidence | undefined> = {
   louvre: {
     source: "https://www.louvre.fr/es/visita/horario-y-tarifas",
     checked: ticketReview,
-    tickets: { url: "https://ticket.louvre.fr/es" },
     price: 32,
     hours:
       "De 09:00 a 18:00, miércoles y viernes hasta las 21:00. Cierra los martes, el 1 de enero, el 1 de mayo y el 25 de diciembre. El 24 y el 31 de diciembre de 2026 cierra a las 17:00. Última admisión una hora antes del cierre.",
@@ -166,7 +146,6 @@ export const verified: Record<string, Evidence | undefined> = {
     source:
       "https://www.museivaticani.va/content/museivaticani/es/organizza-visita/tariffe-e-biglietti.html",
     checked: ticketReview,
-    tickets: { url: "https://tickets.museivaticani.va/" },
     hours:
       "De lunes a sábado de 08:00 a 20:00. Última entrada a las 18:00. Consulta los cierres y cambios de horario en el calendario oficial.",
     booking:
@@ -180,22 +159,14 @@ export const verified: Record<string, Evidence | undefined> = {
     source:
       "https://www.museivaticani.va/content/museivaticani/es/patrimonio-naturale-archeologico/giardini.html",
     checked: ticketReview,
-    tickets: {
-      url: "https://tickets.museivaticani.va/home/calendar/visit/VG-GiardMusei",
-      label: "Reservar jardines y museos",
-    },
     booking:
-      "Elige fecha y número de visitantes en la taquilla oficial. Confirma el idioma, el recorrido y el precio combinado antes de comprar.",
+      "Elige fecha y número de visitantes en la taquilla oficial. Confirma el idioma, el recorrido y si la visita incluye también los museos antes de comprar.",
     hours: "Según el turno de tu visita guiada.",
   },
   "san-pedro": {
     source:
       "https://www.basilicasanpietro.va/es/faq/cuanto-cuesta-la-entrada-a-la-basilica-de-san-pedro",
     checked: ticketReview,
-    tickets: {
-      url: "https://www.basilicasanpietro.va/es/products",
-      label: "Reserva opcional de pago",
-    },
     price: 0,
     booking:
       "Para entrar gratis, haz la fila en la plaza. Si reservas una franja horaria de pago, se incluye la audioguía digital.",
@@ -337,33 +308,38 @@ export const verified: Record<string, Evidence | undefined> = {
   "da-vinci": {
     source: "https://www.museoscienza.org/en/visiting",
     checked,
+    booking:
+      "Selecciona la fecha y la hora en la web del museo. El fin de semana el acceso sin reserva está sujeto a disponibilidad.",
     price: 13,
   },
   uffizi: {
     source: "https://www.uffizi.it/en/pages/tickets-fares",
-    checked,
+    checked: officeReview,
     price: 25,
     booking:
-      "Tarifa del día de la visita. El billete comprado con anticipación cuesta 29 €.",
+      "La tarifa de 2026 es de 25 € el mismo día y 29 € en venta anticipada. Desde enero de 2027 son 26 € y 30 €, respectivamente. Consulta las tarifas de tarde.",
   },
   palmengarten: {
     source: "https://www.palmengarten.de/de/ihr-besuch/palmengarten/",
-    checked,
+    checked: officeReview,
+    booking:
+      "Compra la entrada ordinaria en las taquillas del jardín. Para pedidos anticipados por correo, consulta las preguntas frecuentes del recinto.",
     price: 10,
     discount:
       "La tarifa de adulto baja a 9 € el 8 de febrero de 2027, al terminar la tarifa de exposición especial.",
   },
   mann: {
-    source:
-      "https://cultura.gov.it/luogo/museo-archeologico-nazionale-di-napoli-1",
-    checked,
+    source: "https://www.museoarcheologiconapoli.it/orari-e-biglietti/",
+    checked: officeReview,
+    booking:
+      "Selecciona la entrada individual. Desde el 1 de enero de 2027 la tarifa general pasa de 20 € a 22 €.",
     price: 20,
     hours:
       "Miércoles a lunes de 09:00 a 19:30. Cierra los martes. Taquilla hasta las 18:30.",
   },
   maritiem: {
-    source: "https://tickets.maritiemmuseum.nl/en/tickets",
-    checked,
+    source: "https://maritiemmuseum.nl/en/plan-your-visit/opening-hours",
+    checked: officeReview,
     price: 17.5,
     booking:
       "Elige fecha y hora al comprar. La entrada solo vale para ese turno.",
@@ -417,7 +393,9 @@ export const verified: Record<string, Evidence | undefined> = {
   },
   copernico: {
     source: "https://www.kopernik.org.pl/en/visit/opening-hours",
-    checked,
+    checked: officeReview,
+    booking:
+      "Para comprar en línea, inicia sesión o crea una cuenta en la taquilla del Centro de Ciencias Copérnico.",
     hours:
       "Exposiciones desde las 09:00. De lunes a jueves hasta las 18:00, viernes hasta las 20:00 y fines de semana hasta las 19:00. Consulta cierres técnicos y festivos.",
   },
@@ -460,8 +438,15 @@ export const verified: Record<string, Evidence | undefined> = {
     price: 0,
   },
   acropolis: {
-    source: "https://www.thisisathens.org/antiquities/acropolis",
-    checked,
+    source: "https://www.hh.gr/en/destinations/acropolis-of-athens/",
+    checked: officeReview,
+    price: 30,
+    booking:
+      "Elige fecha y franja horaria en Hellenic Heritage para visitar la Acrópolis de Atenas. El museo tiene entrada independiente.",
+    discount:
+      "Entrada reducida de 15 € para quienes cumplan los requisitos. Comprueba la documentación exigida.",
+    freeHours:
+      "Acceso gratuito el 6 de marzo, el 18 de abril, el 18 de mayo, el último fin de semana de septiembre, el 28 de octubre y el primer y tercer domingo de noviembre a marzo.",
   },
   murallas: {
     source: "https://citywallsdubrovnik.hr/faq/",
@@ -471,7 +456,9 @@ export const verified: Record<string, Evidence | undefined> = {
   },
   relaciones: {
     source: "https://www.brokenships.com/visit/museum-details/zagreb",
-    checked,
+    checked: officeReview,
+    booking:
+      "Consulta la admisión individual con el museo. Los grupos de 15 personas o más deben reservar por correo con al menos 7 días de antelación.",
     price: 9,
     hours:
       "Desde las 09:00 hasta las 22:00 de junio a septiembre y las 21:00 el resto del año. El 31 de diciembre de 10:00 a 18:00. Cierra el 24 y 25 de diciembre, Año Nuevo, Pascua y Todos los Santos.",
@@ -490,10 +477,84 @@ export const verified: Record<string, Evidence | undefined> = {
       "Precio para estudiantes de 4 €. Verifica tu acreditación antes de comprar.",
   },
   "maritimo-reikiavik": {
-    source:
-      "https://visitreykjavik.is/service/reykjavik-maritime-museum-stories-sea-and-land",
-    checked,
+    source: "https://borgarsogusafn.is/en/reykjavik-maritime-museum",
+    checked: officeReview,
+    booking:
+      "La taquilla está en la recepción del museo. Consulta allí el precio en coronas islandesas.",
     hours: "De lunes a domingo de 10:00 a 17:00.",
+  },
+  lello: {
+    source: "https://livrarialello.pt/en/faqs/",
+    checked: officeReview,
+    booking:
+      "Elige fecha y hora para entrar a la librería. Revisa qué incluye cada modalidad de entrada antes de pagar.",
+  },
+  wembley: {
+    source:
+      "https://help.wembleystadium.com/support/solutions/articles/7000054901-tour-ticketing-information",
+    checked: officeReview,
+    booking:
+      "Elige Stadium Tour. La hora de la reserva indica cuándo debes llegar al estadio.",
+  },
+  "san-siro": {
+    source: "https://sansirostadium.com/info/?lang=en",
+    checked: officeReview,
+    booking:
+      "Selecciona el recorrido del museo y el estadio. Para asistir a un partido, consulta al club que juega de local.",
+  },
+  "palacio-ducal": {
+    source: "https://palazzoducale.visitmuve.it/en/visitor-information/",
+    checked: officeReview,
+    booking:
+      "En la taquilla de MUVE, elige Palazzo Ducale en la plaza de San Marcos. Comprueba las fechas y los museos incluidos.",
+  },
+  allianz: {
+    source: "https://allianz-arena.com/en/tours-museum/",
+    checked: officeReview,
+    booking:
+      "Elige Arena Tour y FC Bayern Museum si quieres visitar el estadio y el museo. Comprueba el idioma del recorrido.",
+  },
+  stadel: {
+    source: "https://www.staedelmuseum.de/de/tickets",
+    checked: officeReview,
+    booking:
+      "Elige la fecha y revisa las exposiciones que incluye la entrada del museo.",
+  },
+  "croix-rouge": {
+    source: "https://www.redcrossmuseum.ch/en/prices-opening-hours-access/",
+    checked: officeReview,
+    booking:
+      "Consulta el precio en francos suizos para la visita que elijas. La cifra en euros del presupuesto es orientativa.",
+  },
+  mozart: {
+    source: "https://mozarteum.at/en/mozart-museums/mozarts-birthplace",
+    checked: officeReview,
+    booking:
+      "Selecciona Mozart’s Birthplace para la casa natal. La entrada combinada incluye también su residencia.",
+  },
+  "castillo-praga": {
+    source: "https://www.hrad.cz/en/prague-castle-for-visitors",
+    checked: officeReview,
+    booking:
+      "Compra el acceso a los interiores en los centros de información del castillo. Su web enlaza también la venta autorizada del circuito principal.",
+  },
+  collegium: {
+    source: "https://maius.uj.edu.pl/en/bilet-online",
+    checked: officeReview,
+    booking:
+      "Elige la visita al Collegium Maius y confirma el idioma y la hora antes de comprar.",
+  },
+  tivoli: {
+    source: "https://www.tivoli.dk/en/plan-your-visit",
+    checked: officeReview,
+    booking:
+      "Selecciona la entrada al parque para tu fecha. El pase de atracciones se vende aparte.",
+  },
+  ateneum: {
+    source: "https://ateneum.fi/en/how-do-i-buy-tickets-online/",
+    checked: officeReview,
+    booking:
+      "Pulsa Tickets en la página del museo y elige la exposición y la fecha de tu visita.",
   },
 };
 

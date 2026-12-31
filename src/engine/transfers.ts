@@ -2,6 +2,7 @@ import { connections, type Edge } from "./graph";
 import { travelWindow } from "./trip";
 import { simulate, type Simulation } from "./schedule";
 import { withTrip, type Plan } from "../models/plan";
+import { operatorFor } from "../data/operators";
 
 function metrics(path: Edge[]) {
   return {
@@ -12,7 +13,12 @@ function metrics(path: Edge[]) {
   };
 }
 
-export function transferChoices(plan: Plan, sim: Simulation, index: number) {
+export function transferChoices(
+  plan: Plan,
+  sim: Simulation,
+  index: number,
+  limit = 2,
+) {
   const { t } = plan;
   const from = t.route[index],
     to = t.route[index + 1];
@@ -21,6 +27,8 @@ export function transferChoices(plan: Plan, sim: Simulation, index: number) {
   const current = metrics(selected);
   const currentDistance = selected.reduce((total, e) => total + e.km, 0);
   const air = (path: Edge[]) => path.some((e) => e.mode === "avión");
+  const documented = (path: Edge[]) =>
+    path.every((edge) => operatorFor(edge)?.verifiedRoute);
   const previous =
     t.transfers?.filter((c) => {
       const i = t.route.indexOf(c.from);
@@ -51,6 +59,11 @@ export function transferChoices(plan: Plan, sim: Simulation, index: number) {
       // por tierra en lugar de un desvío para tomar otro avión.
       if (!aSaves && air(current.path) && air(a.path) !== air(b.path))
         return air(a.path) ? 1 : -1;
+      // Entre combinaciones parecidas, favorecer las que el viajero puede
+      // comprobar en el portal del operador para cada conexión.
+      if (a.path.length !== b.path.length) return a.path.length - b.path.length;
+      if (documented(a.path) !== documented(b.path))
+        return documented(a.path) ? -1 : 1;
       return aSaves
         ? a.cost - b.cost || a.minutes - b.minutes
         : a.minutes - b.minutes || a.cost - b.cost;
@@ -72,7 +85,7 @@ export function transferChoices(plan: Plan, sim: Simulation, index: number) {
     )
       continue;
     options.push({ ...alt, plan: next, sim: result });
-    break;
+    if (options.length >= limit) break;
   }
   return options;
 }

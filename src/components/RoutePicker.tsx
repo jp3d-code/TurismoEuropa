@@ -15,7 +15,7 @@ import { useApp } from "../state/store";
 import { CityOptions, Photo } from "./UI";
 import { ClearRoute } from "./ClearRoute";
 import { TravelForm } from "./TravelForm";
-import { RouteMap } from "./RouteMap";
+import { RouteMap, legSummary, comparisonLabel } from "./RouteMap";
 import { calendarError, tourismDays } from "../engine/calendar";
 import { Compare } from "./Planner";
 import { RoutePreferences } from "./RoutePreferences";
@@ -87,6 +87,7 @@ function RouteOptions({
   const {
     plan: active,
     routeSearch,
+    chooseRoute,
     filters,
     saved,
     update,
@@ -97,7 +98,13 @@ function RouteOptions({
   } = useApp();
   // Keep the same three choices until the traveler edits the selected plan.
   const previous =
-    !query && !newTrip && routeSearch?.selected === active ? routeSearch : null;
+    !query &&
+    !newTrip &&
+    !routeSearch?.restored &&
+    !routeSearch?.manual &&
+    routeSearch?.selected === active
+      ? routeSearch
+      : null;
   const source = previous?.origin ?? active;
   const p = useMemo(
     () =>
@@ -387,7 +394,13 @@ function RouteOptions({
           imprescindibles.
         </p>
       )}
-      {count > 0 && <RouteMap choices={choices} />}
+      {count > 0 && (
+        <RouteMap
+          key={calendar.returnCity ? "anchored" : "open"}
+          choices={choices}
+          initialOpen={!!origin.t.route.length || !!calendar.returnCity}
+        />
+      )}
       <div className={styles.options}>
         {choices.map(
           ({ plan, sim, stops, minutes, modes, cover, visits, matched }, i) => {
@@ -411,6 +424,11 @@ function RouteOptions({
                 </div>
                 <div className={styles.body}>
                   <h3>{stops.join(" → ")}</h3>
+                  {!short && comparisonLabel(choices, i) && (
+                    <p className={styles.match}>
+                      {comparisonLabel(choices, i)}
+                    </p>
+                  )}
                   {interests.length > 0 && (
                     <p className={styles.match}>
                       {matched.length} de {interests.length}{" "}
@@ -434,7 +452,9 @@ function RouteOptions({
                   <div className={styles.facts}>
                     <span>
                       <MapPin size={15} />
-                      {modes.length ? modes.join(" · ") : "Visita local"}
+                      {short
+                        ? modes.join(" · ")
+                        : legSummary(sim.r.legs) || "Visita local"}
                     </span>
                     <span>
                       <Clock3 size={15} />
@@ -454,15 +474,12 @@ function RouteOptions({
                   <button
                     className="primary"
                     onClick={() => {
-                      update(plan);
-                      set({
-                        routeSearch: {
-                          origin,
-                          selected: useApp.getState().plan,
-                          from,
-                          interests,
-                          required,
-                        },
+                      chooseRoute(plan, {
+                        origin,
+                        from,
+                        interests,
+                        required,
+                        number: i + 1,
                       });
                       go("Mi itinerario");
                       toast(name + " seleccionada · " + fmt(sim.total, plan));

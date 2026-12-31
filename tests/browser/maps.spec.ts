@@ -48,6 +48,30 @@ test("Las tres rutas se distinguen en un mismo mapa y el recorrido elegido se co
   await expect(button("Lugares")).toHaveAttribute("aria-pressed", "true");
   await button("Mi recorrido").click();
   await expect(page.locator(".mapPage .trip-line").first()).toBeVisible();
+  for (let n = 1; n <= 3; n++)
+    await expect(
+      map.locator("path.trip-line.route-" + n).first(),
+    ).toBeVisible();
+  await button("Ruta 3").click();
+  await expect(map.locator("path.route-1").first()).toHaveAttribute(
+    "stroke-opacity",
+    "0.22",
+  );
+  await button("Elegir ruta 3").click();
+  await expect(
+    map.getByRole("button", { name: "Resaltar ruta 3" }),
+  ).toContainText("En tu plan");
+  await page.reload();
+  await expect(
+    map.getByRole("button", { name: "Resaltar ruta 3" }),
+  ).toContainText("En tu plan");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: "Presupuesto" })
+    .click();
+  await expect(page.locator(".itineraryCities")).toContainText(
+    "Ruta 3 · Roma → Florencia → Venecia",
+  );
 });
 
 test("Los trayectos de ida y vuelta de una tarde siguen visibles sin teselas externas", async ({

@@ -2,31 +2,73 @@
 import { useId, useState } from "react";
 import { ChevronDown, Map as MapIcon } from "lucide-react";
 import type { TravelOption } from "../engine/routes";
-import { place } from "../models/plan";
+import { place, city, fmt, duration } from "../models/plan";
+import type { Edge } from "../engine/graph";
 import { Geo } from "./UI";
 import styles from "./RouteMap.module.css";
 
 const colors = ["#007970", "#7647ba", "#c44921"];
 
-export function RouteMap({ choices }: { choices: TravelOption[] }) {
-  const [expanded, show] = useState(false);
+export function comparisonLabel(choices: TravelOption[], index: number) {
+  const current = choices[index];
+  if (choices.length < 2 || current.sim.issues.length) return "";
+  const others = choices.filter((x, i) => i !== index && !x.sim.issues.length);
+  if (!others.length) return "";
+  const cost = others.every((x) => x.sim.total > current.sim.total);
+  const fastest =
+    current.minutes > 0 && others.every((x) => x.minutes > current.minutes);
+  if (fastest && cost) return "Menor tiempo y costo";
+  return fastest ? "Más rápida" : cost ? "Menor costo" : "";
+}
+
+export function legSummary(legs: Edge[][]) {
+  return legs
+    .map((leg) =>
+      leg
+        .map(
+          (edge, i) =>
+            edge.mode +
+            (i < leg.length - 1 ? " vía " + city(edge.to).name : ""),
+        )
+        .join(" + "),
+    )
+    .join(" → ");
+}
+
+export function RouteMap({
+  choices,
+  current,
+  choose,
+  initialOpen = false,
+}: {
+  choices: TravelOption[];
+  current?: number;
+  choose?: (index: number) => void;
+  initialOpen?: boolean;
+}) {
+  const [expanded, show] = useState(initialOpen);
   const [focus, highlight] = useState(0);
   const id = useId();
   const selected = focus <= choices.length ? focus : 0;
   if (!choices.length) return null;
   return (
-    <section className={styles.panel} aria-label="Mapa de las rutas propuestas">
-      <button
-        className={styles.toggle}
-        aria-expanded={expanded}
-        aria-controls={id}
-        onClick={() => show(!expanded)}
-      >
-        <MapIcon aria-hidden size={18} />
-        {expanded ? "Ocultar mapa" : "Ver rutas en el mapa"}
-        <ChevronDown aria-hidden size={18} />
-      </button>
-      {expanded && (
+    <section
+      className={styles.panel + (choose ? " " + styles.comparison : "")}
+      aria-label="Mapa de las rutas propuestas"
+    >
+      {!choose && (
+        <button
+          className={styles.toggle}
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => show(!expanded)}
+        >
+          <MapIcon aria-hidden size={18} />
+          {expanded ? "Ocultar mapa" : "Ver rutas en el mapa"}
+          <ChevronDown aria-hidden size={18} />
+        </button>
+      )}
+      {(expanded || choose) && (
         <div className={styles.body} id={id}>
           <div
             className={styles.switches}
@@ -48,11 +90,54 @@ export function RouteMap({ choices }: { choices: TravelOption[] }) {
             ))}
           </div>
           <div className={"mapFrame " + styles.canvas}>
-            <Geo choices={choices} highlight={selected} colors={colors} />
+            <Geo
+              choices={choices}
+              highlight={selected}
+              colors={colors}
+              current={current}
+            />
           </div>
           <div className={styles.list} aria-live="polite">
-            {choices.map(({ stops, visits }, i) => {
-              if (selected && selected !== i + 1) return null;
+            {choices.map(({ stops, visits, plan, sim, minutes }, i) => {
+              if (!choose && selected && selected !== i + 1) return null;
+              const active = current === i + 1;
+              if (choose)
+                return (
+                  <section key={i} data-focus={selected === i + 1}>
+                    <button
+                      type="button"
+                      onClick={() => highlight(selected === i + 1 ? 0 : i + 1)}
+                      aria-label={"Resaltar ruta " + (i + 1)}
+                      aria-pressed={selected === i + 1}
+                    >
+                      <span className={styles.name}>
+                        <i aria-hidden style={{ backgroundColor: colors[i] }} />
+                        Ruta {i + 1}
+                        {comparisonLabel(choices, i) && (
+                          <span className={styles.advantage}>
+                            {comparisonLabel(choices, i)}
+                          </span>
+                        )}
+                        {active && <small>En tu plan</small>}
+                      </span>
+                      <b>{stops.join(" → ")}</b>
+                      <span>
+                        {legSummary(sim.r.legs) || "Sin conexión disponible"}
+                      </span>
+                    </button>
+                    <div className={styles.total}>
+                      <span>
+                        <strong>{fmt(sim.total, plan)}</strong> ·{" "}
+                        {duration(minutes)}
+                      </span>
+                      {!active && !sim.issues.length && (
+                        <button type="button" onClick={() => choose(i)}>
+                          Elegir ruta {i + 1}
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                );
               return (
                 <div key={i}>
                   <i aria-hidden style={{ backgroundColor: colors[i] }} />
@@ -67,8 +152,9 @@ export function RouteMap({ choices }: { choices: TravelOption[] }) {
             })}
           </div>
           <p>
-            Los trazados son orientativos. Selecciona una ruta para ver sus
-            paradas en orden.
+            {choose ? "Total estimado del grupo y tiempo de traslado. " : ""}Los
+            trazados son orientativos. Selecciona una ruta para ver sus paradas
+            en orden.
           </p>
         </div>
       )}

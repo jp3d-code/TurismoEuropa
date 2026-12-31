@@ -105,6 +105,13 @@ test("Agregar ciudades y visitas mantiene los compromisos y permite cambiar un t
     .click();
   await expect(page.locator(".mapPage .trip-line").first()).toBeVisible();
   await expect(page.getByLabel("Tramo del viaje")).toHaveValue("0");
+  for (let i = 1; i <= 3; i++)
+    await expect(
+      page.locator(".mapPage .trip-line.route-" + i).first(),
+    ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Consultar en Iberia/ }).first(),
+  ).toBeVisible();
   await capture("mapa");
   await page.getByRole("button", { name: /Elegir traslado/ }).click();
   await expect(
@@ -129,6 +136,12 @@ test("Agregar ciudades y visitas mantiene los compromisos y permite cambiar un t
       .click();
     const pdf = await d;
     expect(await pdf.failure()).toBeNull();
+    if (doc === "cronograma") {
+      const { readFile } = await import("node:fs/promises");
+      expect((await readFile(await pdf.path())).toString("latin1")).toContain(
+        "/URI (https://tickets.museivaticani.va/home/calendar/visit/MV-Biglietti/1",
+      );
+    }
     if (process.env.QA_CAPTURE)
       await pdf.saveAs(
         process.env.QA_CAPTURE + (mobile ? "movil-" : "web-") + doc + ".pdf",

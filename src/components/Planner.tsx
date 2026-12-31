@@ -472,7 +472,7 @@ export function Planner({ sim }: { sim: Simulation }) {
   );
 }
 export function Budget({ sim }: { sim: Simulation }) {
-  const { plan: p, go, trip, study, update, open } = useApp(),
+  const { plan: p, go, trip, study, update, open, routeSearch } = useApp(),
     { t, s } = p;
   const student = p.mode === "study",
     budget = student ? limit(s) : t.budget;
@@ -495,7 +495,17 @@ export function Budget({ sim }: { sim: Simulation }) {
   return (
     <main className="wrap section">
       <div className="row apart">
-        <h1>Presupuesto</h1>
+        <div>
+          <h1>Presupuesto</h1>
+          {!student && !!t.route.length && (
+            <p className="itineraryCities">
+              {routeSearch?.selected === p && (
+                <b>Ruta {routeSearch.number} · </b>
+              )}
+              {t.route.map((id) => city(id).name).join(" → ")}
+            </p>
+          )}
+        </div>
         <div className="row">
           <button className="btn" onClick={() => open("compare")}>
             <ArrowRightLeft /> Ver 3 rutas

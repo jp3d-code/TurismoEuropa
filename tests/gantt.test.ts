@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildGantt, lanes } from "../src/engine/gantt";
-import { simulate } from "../src/engine/schedule";
+import { absolute, simulate } from "../src/engine/schedule";
 import { example, withTrip } from "../src/models/plan";
 
 test("El Gantt agrupa por etapas de viaje, conserva el tiempo de transporte y las noches entre dos fechas", () => {
@@ -83,6 +83,57 @@ test("El Gantt conserva dos visitas en París y distingue la estancia de los dí
   );
 });
 
+test("Los trayectos y visitas de un mismo día se sitúan en las horas del itinerario y no ocupan días completos", () => {
+  const p = withTrip(
+    { ...example(2), date: "2026-12-30" },
+    {
+      days: 27,
+      budget: 0,
+      travelers: 2,
+      route: ["madrid", "paris", "roma", "barcelona"],
+      visits: [
+        "prado",
+        "retiro",
+        "eiffel",
+        "louvre",
+        "coliseo",
+        "museos-vaticanos",
+        "san-pedro",
+        "sagrada-familia",
+      ],
+      calendar: {
+        startCity: "madrid",
+        returnCity: "barcelona",
+        startDays: 10,
+        endDays: 2,
+        freeFrom: 17 * 60,
+      },
+    },
+  );
+  const sim = simulate(p);
+  const { stages } = buildGantt(p, sim);
+  const steps = stages.flatMap((s) => s.steps);
+  const travel = (s: { kind: string }) =>
+    s.kind === "trayecto" || s.kind === "visita";
+  assert.deepEqual(
+    steps.filter(travel).map(({ title, timing }) => ({ title, timing })),
+    sim.items.filter(travel).map((a) => ({
+      title: a.title,
+      timing: { from: absolute(a), to: absolute(a) + a.duration },
+    })),
+  );
+  const transfer = stages[1].steps.find((s) => s.kind === "trayecto")!;
+  const visit = stages[1].steps.find((s) => s.title === "Torre Eiffel")!;
+  assert.equal(transfer.first, visit.first);
+  assert.ok(transfer.timing!.to <= visit.timing!.from);
+  for (const free of steps.filter((s) => s.kind === "libre"))
+    assert.ok(
+      !steps.some(
+        (s) => travel(s) && s.first <= free.last && s.last >= free.first,
+      ),
+    );
+});
+
 test("En una misma ciudad se distinguen los compromisos previos y posteriores a los días de turismo", () => {
   const p = withTrip(example(2), {
     days: 8,
@@ -100,8 +151,27 @@ test("En una misma ciudad se distinguen los compromisos previos y posteriores a 
     stages[0].steps.map((s) => [s.kind, s.first, s.last]),
     [
       ["clase", 0, 1],
+      ["libre", 2, 4],
       ["clase", 5, 6],
       ["vuelo", 7, 7],
+    ],
+  );
+  p.edits = {
+    "new-1": {
+      title: "Reunión",
+      day: 4,
+      start: 10 * 60,
+      duration: 60,
+      price: 0,
+    },
+  };
+  assert.deepEqual(
+    buildGantt(p, simulate(p))
+      .stages[0].steps.filter((s) => s.kind === "libre")
+      .map((s) => [s.first, s.last]),
+    [
+      [2, 2],
+      [4, 4],
     ],
   );
 });

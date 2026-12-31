@@ -8,6 +8,7 @@ import {
   type Place,
 } from "../src/data/catalog";
 import { verified } from "../src/data/verified";
+import { ticketOffices } from "../src/data/ticket-offices";
 import { example, withTrip } from "../src/models/plan";
 import { addStop } from "../src/models/stops";
 import { discover } from "../src/services/discover";
@@ -321,6 +322,9 @@ test("la taquilla oficial se enlaza por separado de las condiciones de acceso", 
     "museos-vaticanos": "tickets.museivaticani.va",
     "jardines-vaticanos": "tickets.museivaticani.va",
     "san-pedro": "www.basilicasanpietro.va",
+    acropolis: "tickets.hh.gr",
+    collegium: "bilety.uj.edu.pl",
+    mann: "tickets.museoarcheologiconapoli.it",
   };
   for (const [id, host] of Object.entries(portals)) {
     const v = places.find((v) => v.id === id);
@@ -328,6 +332,66 @@ test("la taquilla oficial se enlaza por separado de las condiciones de acceso", 
     assert.notEqual(v.tickets.url, v.source);
     assert.equal(new URL(v.tickets.url).origin, "https://" + host);
   }
+  assert.match(
+    ticketOffices["museos-vaticanos"]?.url ?? "",
+    /\/MV-Biglietti\/1$/,
+  );
+  assert.match(
+    ticketOffices["jardines-vaticanos"]?.url ?? "",
+    /\/VaticanCityTour\/1$/,
+  );
+  const athens = places.find((p) => p.id === "acropolis");
+  assert.ok(athens);
+  assert.equal(athens.price, 30);
+  assert.equal(
+    athens.tickets?.url,
+    "https://tickets.hh.gr/en/venues/acropolis-of-athens-tickets",
+  );
+});
+
+test("cada visita de pago tiene una taquilla oficial o instrucciones de acceso", () => {
+  const inPerson = new Set([
+    "palmengarten",
+    "relaciones",
+    "maritimo-reikiavik",
+  ]);
+  for (const id of Object.keys(ticketOffices)) {
+    assert.ok(
+      places.some((place) => place.id === id),
+      id,
+    );
+  }
+  for (const place of places) {
+    const { id, tickets } = place;
+    if (inPerson.has(id)) {
+      assert.equal(tickets, undefined, id);
+      assert.ok(place.source && place.booking, id);
+    } else if (place.estimate !== 0) {
+      assert.equal(tickets?.kind, "purchase", id);
+    }
+    if (!tickets) continue;
+    assert.ok(place.source && place.checked, id);
+    assert.notEqual(tickets.url, place.source, id);
+    assert.equal(new URL(tickets.url).protocol, "https:", id);
+    assert.match(tickets.checked, /^\d{4}-\d{2}-\d{2}$/, id);
+    assert.ok(Date.parse(tickets.checked) <= Date.now(), id);
+    if (place.estimate === 0) {
+      assert.notEqual(tickets.kind, "purchase", id);
+      assert.ok(tickets.label, id);
+    }
+  }
+});
+
+test("las reservas gratuitas y las visitas opcionales no se confunden con la entrada general", () => {
+  for (const id of ["british-museum", "science-museum"]) {
+    assert.equal(ticketOffices[id]?.kind, "free");
+    assert.match(ticketOffices[id]?.label ?? "", /gratuita/);
+  }
+  for (const id of ["eiffel", "san-pedro"]) {
+    assert.equal(ticketOffices[id]?.kind, "optional");
+    assert.equal(verified[id]?.price, 0);
+  }
+  assert.equal(ticketOffices.retiro, undefined);
 });
 
 test("horarios de temporada, festivos y cierres condicionan la visita", () => {
